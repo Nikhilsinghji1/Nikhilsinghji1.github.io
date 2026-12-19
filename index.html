@@ -162,6 +162,18 @@ body{top:0!important}
 .tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.8rem}
 .tool{display:block;text-decoration:none;text-align:center;padding:1.1rem .8rem;border:1px solid var(--line);border-radius:14px;font-weight:600;color:var(--brand);background:#fff;transition:transform .2s,box-shadow .2s}
 .tool:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(15,23,42,.1)}
+
+/* ============ CLEAN TOP BAR (menu button) ============ */
+.nav{position:sticky;top:0}
+.nav-in{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem}
+.logo{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-btn{padding:.45rem 1rem;border-radius:20px;border:1px solid var(--brand);background:var(--brand);color:#fff;font-weight:600;font-size:.9rem;cursor:pointer;font-family:inherit}
+.menu{position:absolute;right:.8rem;top:100%;margin-top:.4rem;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(15,23,42,.15);padding:.4rem;min-width:230px;display:flex;flex-direction:column;z-index:20}
+.menu a,.menu button.item{display:block;padding:.7rem .8rem;border-radius:10px;color:var(--text);text-decoration:none;background:none;border:0;text-align:left;font:inherit;font-size:1rem;cursor:pointer}
+.menu a:hover,.menu button.item:hover{background:var(--soft)}
+.menu-lang{border-top:1px solid var(--line);margin-top:.4rem;padding:.6rem .8rem .3rem}
+.menu-lang span{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.3rem}
+.menu-lang .goog-te-gadget{text-align:left}
 </style>
 </head>
 <body>
@@ -170,9 +182,16 @@ body{top:0!important}
 <nav class="nav">
   <div class="nav-in">
     <span class="logo">Nikhil Kumar Singh</span>
-    <a class="link" href="gallery.html">Gallery</a>
-    <a class="link" href="#social">Social Media</a>
-    <div id="google_translate_element" class="gt" aria-label="Choose language"></div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  </div>
+  <div class="menu" id="menu" hidden>
+    <a href="gallery.html">Gallery</a>
+    <a href="#social">Social Media</a>
+    <button class="item" type="button" id="menuTools">Tools</button>
+    <div class="menu-lang">
+      <span>Language</span>
+      <div id="google_translate_element" class="gt"></div>
+    </div>
   </div>
 </nav>
 
@@ -198,6 +217,7 @@ body{top:0!important}
     <a class="tool" href="tools.html?tool=png">Image → PNG</a>
     <a class="tool" href="tools.html?tool=webp">Image → WEBP</a>
     <a class="tool" href="tools.html?tool=pdf2img">PDF → Image</a>
+    <a class="tool" href="tools.html?tool=qr">Text / Link → QR</a>
   </div>
 </section>
 
@@ -406,6 +426,16 @@ document.getElementById('toolsBtn').onclick=function(){
   this.setAttribute('aria-expanded',String(!sec.hidden));
   if(!sec.hidden) sec.scrollIntoView({behavior:'smooth'});
 };
+
+/* ===== Top menu ===== */
+(function(){
+  const btn=document.getElementById('menuBtn'), menu=document.getElementById('menu');
+  function setOpen(open){ menu.hidden=!open; btn.textContent=open?'Close':'Menu'; btn.setAttribute('aria-expanded',String(open)); }
+  btn.onclick=e=>{ e.stopPropagation(); setOpen(menu.hidden); };
+  document.addEventListener('click',e=>{ if(!menu.hidden && !menu.contains(e.target) && e.target!==btn) setOpen(false); });
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setOpen(false)));
+  document.getElementById('menuTools').onclick=()=>{ setOpen(false); document.getElementById('toolsBtn').click(); };
+})();
 </script>
 </body>
 </html>
