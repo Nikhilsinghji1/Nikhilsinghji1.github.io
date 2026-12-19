@@ -346,6 +346,8 @@ function setup() {
   $('fileList').hidden = noFile;
   document.querySelector('.size').hidden = noFile;
   $('go').textContent = noFile ? 'QR banao' : $('go').textContent;
+  // Show a status that matches this tool (not the upload message)
+  status(noFile ? 'Link ya text likho, phir QR banao.' : tool === 'pdf2img' ? 'PDF upload karo, phir pages banao.' : 'Files upload karo, phir convert karo.', 'ok');
   updatePqBox();
 }
 function updatePqBox() { $('pqBox').hidden = $('pFmt').value !== 'jpg'; }
@@ -593,7 +595,17 @@ async function runQr() {
     if (fmtKey === 'svg') {
       blob = new Blob([qr.createSvgTag(cell, 4)], { type: 'image/svg+xml' });
     } else {
-      blob = await (await fetch(qr.createDataURL(cell, 4))).blob();
+      // The library's createDataURL returns GIF data, so we redraw it onto a canvas
+      // and export a real PNG. Nearest-neighbour scaling keeps QR edges sharp.
+      const gif = new Image();
+      gif.src = qr.createDataURL(cell, 4);
+      await gif.decode();
+      const c = document.createElement('canvas');
+      c.width = gif.naturalWidth; c.height = gif.naturalHeight;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(gif, 0, 0);
+      blob = await new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('PNG ban nahi paayi.')), 'image/png'));
     }
     results = [{ name: 'qr-code.' + fmtKey, blob }];
     const url = track(blob);
