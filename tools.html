@@ -119,11 +119,27 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
         </div>
         <p class="hint">Upar wali list me ↑ ↓ se page ka order badlo.</p>
       </div>
+      <div class="opt" data-for="pdf">
+        <div class="lbl">PDF ka size kitna chahiye?</div>
+        <div class="chips" id="pdfChips">
+          <button type="button" class="chip" data-pkb="0">Normal</button>
+          <button type="button" class="chip" data-pkb="500">500 KB</button>
+          <button type="button" class="chip" data-pkb="1024">1 MB</button>
+          <button type="button" class="chip" data-pkb="2048">2 MB</button>
+          <button type="button" class="chip" data-pkb="5120">5 MB</button>
+        </div>
+        <input type="hidden" id="pdfKB" value="0">
+        <p class="hint" id="pdfHint"></p>
+      </div>
 
       <div class="opt" data-for="jpg webp">
-        <label>Quality: <b id="qVal">80%</b>
-          <input type="range" id="qual" min="1" max="100" value="80">
-        </label>
+        <div class="lbl">Quality</div>
+        <div class="chips" id="qChips">
+          <button type="button" class="chip" data-q="40">Low</button>
+          <button type="button" class="chip" data-q="75">Normal</button>
+          <button type="button" class="chip" data-q="92">High</button>
+        </div>
+        <input type="hidden" id="qual" value="75">
       </div>
 
       <div class="opt" data-for="jpg">
@@ -167,9 +183,15 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
             <select id="pScale"><option value="1">Normal</option><option value="1.5">Better</option><option value="2" selected>High</option><option value="3">Best (bada file)</option></select>
           </label>
         </div>
-        <label id="pqBox">JPG quality: <b id="pqVal">85%</b>
-          <input type="range" id="pQ" min="1" max="100" value="85">
-        </label>
+        <div id="pqBox">
+        <div class="lbl">Quality</div>
+        <div class="chips" id="pqChips">
+          <button type="button" class="chip" data-pq="50">Low</button>
+          <button type="button" class="chip" data-pq="75">Normal</button>
+          <button type="button" class="chip" data-pq="92">High</button>
+        </div>
+        <input type="hidden" id="pQ" value="75">
+      </div>
       </div>
 
       <div class="opt" data-for="qr">
@@ -372,6 +394,10 @@ function setup() {
   // Size buttons: compress needs a choice, convert tools default to Normal
   document.querySelector('#kbChips [data-kb="0"]').hidden = !!t.needSize;
   setKb(t.needSize ? '' : '0');
+  pickChip('qChips', 'q', 'qual', 75);
+  pickChip('pqChips', 'pq', 'pQ', 75);
+  pickChip('pdfChips', 'pkb', 'pdfKB', 0);
+  updatePdfHint();
   updatePqBox();
 }
 function labelKb(kb) { return kb >= 1024 ? (kb / 1024) + ' MB' : kb + ' KB'; }
@@ -525,6 +551,9 @@ function showResults() {
    ===================================================================== */
 async function runPdf() {
   const size = $('pgSize').value, ori = $('pgOri').value;
+  const pdfKB = parseFloat($('pdfKB').value) || 0;
+  // Each image gets an equal share of the chosen PDF size (never below 20 KB)
+  const perImage = pdfKB > 0 ? Math.max(20 * 1024, Math.round(pdfKB * 1024 / files.length)) : 0;
   const prog = $('prog'); prog.hidden = false; prog.value = 0;
   try {
     status('PDF library load ho rahi hai...', 'busy');
@@ -536,10 +565,16 @@ async function runPdf() {
       const { img, url } = await loadImg(files[k]);
       try {
         const iw = img.naturalWidth, ih = img.naturalHeight;
-        const data = drawTo(img, iw, ih, '#ffffff').toDataURL('image/jpeg', 0.92);
+        let data;
+        if (perImage) {
+          const r = await fitTarget(img, iw, ih, '#ffffff', 'image/jpeg', perImage);
+          data = await blobToDataURL(r.blob);
+        } else {
+          data = drawTo(img, iw, ih, '#ffffff').toDataURL('image/jpeg', 0.92);
+        }
         let pw, ph, orient, dw, dh, x = 0, y = 0;
         if (size === 'fit') {
-          pw = iw * 0.75; ph = ih * 0.75;           // 1 px = 0.75 pt
+          pw = iw * 0.75; ph = ih * 0.75;
           orient = pw > ph ? 'landscape' : 'portrait';
           dw = pw; dh = ph;
         } else {
@@ -557,8 +592,11 @@ async function runPdf() {
       } finally { URL.revokeObjectURL(url); }
       prog.value = Math.round((k + 1) / files.length * 100);
     }
-    doc.save('images.pdf');
-    status('PDF ready: ' + files.length + ' page(s). Download shuru ho gaya.', 'ok');
+    const pdfBlob = doc.output('blob');
+    saveBlob(pdfBlob, 'images.pdf');
+    let msg = 'PDF ready: ' + files.length + ' page(s), size ' + fmt(pdfBlob.size) + '.';
+    if (pdfKB > 0) msg += pdfBlob.size <= pdfKB * 1024 ? ' ✓ ' + labelKb(pdfKB) + ' ke andar.' : ' ⚠ ' + labelKb(pdfKB) + ' se bada hai, chhota size chuno.';
+    status(msg, pdfKB > 0 && pdfBlob.size > pdfKB * 1024 ? 'warn' : 'ok');
   } catch (e) {
     status('PDF nahi bana: ' + e.message, 'err');
   } finally { prog.hidden = true; }
@@ -670,6 +708,30 @@ async function runQr() {
   }
 }
 
+/* ===== Chip buttons: one helper for all button groups ===== */
+function pickChip(groupId, attr, hiddenId, value) {
+  $(hiddenId).value = String(value);
+  document.querySelectorAll('#' + groupId + ' .chip').forEach(c => c.classList.toggle('on', c.dataset[attr] === String(value)));
+}
+function bindChips(groupId, attr, hiddenId, onPick) {
+  document.querySelectorAll('#' + groupId + ' .chip').forEach(c => c.onclick = () => {
+    pickChip(groupId, attr, hiddenId, c.dataset[attr]);
+    if (onPick) onPick(c.dataset[attr]);
+  });
+}
+bindChips('qChips', 'q', 'qual');
+bindChips('pqChips', 'pq', 'pQ');
+bindChips('pdfChips', 'pkb', 'pdfKB', updatePdfHint);
+function updatePdfHint() {
+  const kb = parseFloat($('pdfKB').value) || 0;
+  $('pdfHint').textContent = kb > 0
+    ? 'PDF ' + labelKb(kb) + ' ke andar banane ki koshish hogi. Har image apne aap chhoti hogi.'
+    : 'Normal: image ki quality achhi rakhi jaayegi, PDF ka size jo bhi ho.';
+}
+function blobToDataURL(b) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+}
+
 /* =====================================================================
    EVENTS
    ===================================================================== */
@@ -690,9 +752,6 @@ if (!TOOLS[tool]) {
   $('maxVal').onchange = onSizeChange;
   $('maxUnit').onchange = onSizeChange;
   updateSizeWarn();
-
-  $('qual').oninput = () => { $('qVal').textContent = $('qual').value + '%'; };
-  $('pQ').oninput = () => { $('pqVal').textContent = $('pQ').value + '%'; };
   $('pFmt').onchange = updatePqBox;
 
   $('go').onclick = async () => {
