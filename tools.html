@@ -52,12 +52,17 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
 .pages a{color:var(--acc);font-size:.82rem;text-decoration:none}
 .others{margin-top:1.6rem;color:var(--muted);font-size:.9rem}
 .others a{color:var(--acc);margin-right:.8rem;text-decoration:none}
+.lbl{font-weight:600;font-size:.95rem;margin:.6rem 0 .2rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}
+.chip{padding:.6rem .9rem;border-radius:10px;border:1px solid var(--line);background:#0e1420;color:var(--text);font-weight:600}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 </head>
 <body>
 
 <header class="top">
-  <a href="index.html">← Home</a>
+  <a href="#" id="backBtn">← Back</a>
+  <a href="index.html">Home</a>
   <a href="gallery.html">Gallery</a>
   <span class="brand">Tools</span>
 </header>
@@ -75,6 +80,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
       <a href="tools.html?tool=webp">Image → WEBP</a>
       <a href="tools.html?tool=pdf2img">PDF → Image</a>
       <a href="tools.html?tool=qr">Text / Link → QR</a>
+      <a href="tools.html?tool=compress">Image Compress (KB)</a>
     </div>
   </div>
 
@@ -129,14 +135,27 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
 
       <div class="opt" data-for="jpg png webp">
         <div class="grid2">
-          <label>Target size (KB, optional)
-            <input type="number" id="tgtKB" min="1" placeholder="Khaali = normal">
-          </label>
           <label>Width (px, optional)
             <input type="number" id="rsW" min="1" max="10000" placeholder="Khaali = original">
           </label>
         </div>
-        <p class="hint">Target KB daaloge to tool quality (aur zarurat ho to size) adjust karke file usse chhoti banayega.</p>
+      </div>
+
+      <!-- Size buttons: no typing needed -->
+      <div class="opt" data-for="jpg png webp compress">
+        <div class="lbl">Size kitna chahiye?</div>
+        <div class="chips" id="kbChips">
+          <button type="button" class="chip" data-kb="0">Normal</button>
+          <button type="button" class="chip" data-kb="20">20 KB</button>
+          <button type="button" class="chip" data-kb="30">30 KB</button>
+          <button type="button" class="chip" data-kb="50">50 KB</button>
+          <button type="button" class="chip" data-kb="100">100 KB</button>
+          <button type="button" class="chip" data-kb="200">200 KB</button>
+          <button type="button" class="chip" data-kb="500">500 KB</button>
+          <button type="button" class="chip" data-kb="1024">1 MB</button>
+        </div>
+        <input type="hidden" id="tgtKB" value="0">
+        <p class="hint" id="kbHint"></p>
       </div>
 
       <div class="opt" data-for="pdf2img">
@@ -184,6 +203,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
       <a href="tools.html?tool=webp">WEBP</a>
       <a href="tools.html?tool=pdf2img">PDF → Image</a>
       <a href="tools.html?tool=qr">Text / Link → QR</a>
+      <a href="tools.html?tool=compress">Image Compress (KB)</a>
     </p>
   </div>
 </main>
@@ -198,6 +218,7 @@ const TOOLS = {
   png:    { title: 'Image → PNG',  desc: 'Image ko PNG me badlo. PNG me quality nahi badalti, isliye size Target KB se set karo.', accept: 'image/*', multi: true, fmt: 'png' },
   webp:   { title: 'Image → WEBP', desc: 'Image ko WEBP me badlo. Chhoti file size ke liye achha.', accept: 'image/*', multi: true, fmt: 'webp' },
   pdf2img:{ title: 'PDF → Image', desc: 'PDF ke har page ko PNG ya JPG image me badlo.', accept: 'application/pdf', multi: false },
+  compress:{ title: 'Image Compress (KB)', desc: 'Image upload karo, neeche se size button dabao. File usi size ke andar ban jaayegi.', accept: 'image/*', multi: true, fmt: 'jpg', needSize: true },
   qr:     { title: 'Text / Link → QR', desc: 'Link ya text daalo, QR code banao aur download karo. Ye QR kabhi expire nahi hota, jab tak link chal raha hai.', noFile: true }
 };
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
@@ -348,8 +369,22 @@ function setup() {
   $('go').textContent = noFile ? 'QR banao' : $('go').textContent;
   // Show a status that matches this tool (not the upload message)
   status(noFile ? 'Link ya text likho, phir QR banao.' : tool === 'pdf2img' ? 'PDF upload karo, phir pages banao.' : 'Files upload karo, phir convert karo.', 'ok');
+  // Size buttons: compress needs a choice, convert tools default to Normal
+  document.querySelector('#kbChips [data-kb="0"]').hidden = !!t.needSize;
+  setKb(t.needSize ? '' : '0');
   updatePqBox();
 }
+function labelKb(kb) { return kb >= 1024 ? (kb / 1024) + ' MB' : kb + ' KB'; }
+function setKb(v) {
+  $('tgtKB').value = v;
+  document.querySelectorAll('#kbChips .chip').forEach(c => c.classList.toggle('on', c.dataset.kb === String(v)));
+  let hint;
+  if (v === '' || v === '0') hint = 'Normal: quality 80% par file banegi, size jo bhi ho.';
+  else hint = 'File ' + labelKb(+v) + ' ke andar banegi. Jitna chhota size, utni kam quality.';
+  if (tool === 'png') hint += ' PNG ko quality se chhota nahi kar sakte, size ke liye JPG ya WEBP better hai.';
+  $('kbHint').textContent = hint;
+}
+document.querySelectorAll('#kbChips .chip').forEach(c => c.onclick = () => setKb(c.dataset.kb));
 function updatePqBox() { $('pqBox').hidden = $('pFmt').value !== 'jpg'; }
 
 /* =====================================================================
@@ -423,18 +458,18 @@ function renderFiles() {
    RUN: image formats (JPG / PNG / WEBP)
    ===================================================================== */
 async function runImages() {
-  const fmtKey = TOOLS[tool].fmt, mime = MIME[fmtKey];
+  const cfg = TOOLS[tool], fmtKey = cfg.fmt, mime = MIME[fmtKey];
   const q = +$('qual').value / 100;
-  const fill = fmtKey === 'jpg' ? $('fill').value : null;   // only JPG needs a fill color
+  const fill = fmtKey === 'jpg' ? $('fill').value : null;
   const rw = parseInt($('rsW').value, 10) || 0;
-  const tgt = parseFloat($('tgtKB').value);
-  const targetBytes = tgt > 0 ? Math.round(tgt * 1024) : 0;
+  const kb = parseFloat($('tgtKB').value) || 0;          // 0 = Normal
+  const targetBytes = kb > 0 ? Math.round(kb * 1024) : 0;
 
   results = [];
   $('out').innerHTML = '';
   $('zip').hidden = true;
   const prog = $('prog'); prog.hidden = false; prog.value = 0;
-  let notFit = 0;
+  let miss = 0;
   try {
     for (let k = 0; k < files.length; k++) {
       status('Convert ho raha hai ' + (k + 1) + '/' + files.length + ': ' + files[k].name, 'busy');
@@ -442,21 +477,28 @@ async function runImages() {
       try {
         const iw = img.naturalWidth, ih = img.naturalHeight;
         const W = rw ? rw : iw;
-        const H = rw ? Math.round(rw * ih / iw) : ih;     // width set -> height follows (aspect locked)
-        let blob;
+        const H = rw ? Math.round(rw * ih / iw) : ih;
+        let blob, note = '';
         if (targetBytes) {
           const r = await fitTarget(img, W, H, fill, mime, targetBytes);
-          blob = r.blob; if (!r.ok) notFit++;
+          blob = r.blob;
+          note = r.ok ? '✓ ' + labelKb(kb) + ' ke andar' : '⚠ ' + labelKb(kb) + ' tak nahi pahuncha';
+          if (!r.ok) miss++;
         } else {
           blob = await encode(drawTo(img, W, H, fill), mime, q);
         }
-        results.push({ name: baseName(files[k].name) + '-converted.' + fmtKey, blob });
+        results.push({ name: baseName(files[k].name) + '-converted.' + fmtKey, blob, note });
       } finally { URL.revokeObjectURL(url); }
       prog.value = Math.round((k + 1) / files.length * 100);
     }
     showResults();
-    if (notFit) status(results.length + ' image(s) ready. ' + notFit + ' file(s) target tak nahi pahunch paayi, sabse chhota diya.', 'warn');
-    else status(results.length + ' image(s) ready.', 'ok');
+    if (miss) {
+      let msg = results.length + ' file(s) ready. ' + miss + ' file(s) ' + labelKb(kb) + ' tak nahi pahunch paayi.';
+      msg += fmtKey === 'png' ? ' PNG ko quality se chhota nahi kar sakte. JPG ya WEBP try karo.' : ' Chhota size chuno, ya Width kam karo.';
+      status(msg, 'warn');
+    } else {
+      status(results.length + ' file(s) ready.' + (targetBytes ? ' Sab ' + labelKb(kb) + ' ke andar.' : ''), 'ok');
+    }
   } catch (e) {
     status(e.message, 'err');
   } finally { prog.hidden = true; }
@@ -468,7 +510,7 @@ function showResults() {
     const li = el('li');
     const info = el('div', 'nm');
     info.appendChild(el('span', '', r.name));
-    info.appendChild(el('small', '', fmt(r.blob.size)));
+    info.appendChild(el('small', '', fmt(r.blob.size) + (r.note ? ' · ' + r.note : '')));
     li.appendChild(info);
     const a = el('a', '', 'Download');
     a.href = track(r.blob); a.download = r.name;
@@ -656,6 +698,7 @@ if (!TOOLS[tool]) {
   $('go').onclick = async () => {
     if (tool === 'qr') { $('go').disabled = true; try { await runQr(); } finally { $('go').disabled = false; } return; }
     if (!files.length) { status('Pehle file upload karo.', 'err'); return; }
+    if (TOOLS[tool].needSize && !(parseFloat($('tgtKB').value) > 0)) { status('Pehle upar se size chuno (jaise 50 KB).', 'err'); return; }
     if (files.length > 0 && !isRightKind(files[0])) { status('Ye file is tool ke liye sahi nahi hai.', 'err'); return; }
     if (files.length > 0 && files.some(f => f.size > maxBytes())) { status('Kuch file limit se badi hai. Limit badhao ya file hatao.', 'err'); return; }
     revokeAll();
@@ -677,5 +720,6 @@ if (!TOOLS[tool]) {
 }
 if (!TOOLS[tool]) { /* no tool chosen: pick list is already visible */ }
 </script>
+<script>document.getElementById('backBtn').onclick=function(e){e.preventDefault(); if(history.length>1){history.back();} else {location.href='index.html';}};</script>
 </body>
 </html>
