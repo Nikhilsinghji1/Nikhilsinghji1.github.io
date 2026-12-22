@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Engineering Calculator · Nikhil Kumar Singh</title>
+<meta name="description" content="Engineering calculators in one app-style page: electrical, mechanical and a basic calculator.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+:root{
+  --bg:#000;
+  --surface:#111318;
+  --surface2:#171a21;
+  --line:rgba(255,255,255,.08);
+  --text:#f3f4f6;
+  --muted:#9aa3b2;
+  --accent:#facc15;
+  --err:#f87171;
+}
+[data-tab="mech"]{--accent:#60a5fa}
+[data-tab="basic"]{--accent:#34d399}
+
+html,body{height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--text);
+  background:#0a0a0c;
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;min-height:100dvh;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+input,select,button{-webkit-user-select:text;user-select:text}
+
+/* ---------- phone frame (desktop) ---------- */
+.phone{
+  position:relative;
+  width:100%;max-width:420px;
+  height:min(860px, calc(100vh - 40px));
+  height:min(860px, calc(100dvh - 40px));
+  background:var(--bg);
+  border:10px solid #1d1d21;
+  border-radius:40px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.04);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* ---------- mobile: full screen edge to edge ---------- */
+@media (max-width:600px){
+  body{display:block;background:var(--bg)}
+  .phone{
+    max-width:none;width:100vw;
+    height:100vh;height:100dvh;
+    border:0;border-radius:0;box-shadow:none;
+  }
+}
+
+/* ---------- ripple / press feedback ---------- */
+.rip{position:relative;overflow:hidden}
+.ripple{
+  position:absolute;border-radius:50%;
+  background:rgba(255,255,255,.28);
+  transform:scale(0);opacity:.9;
+  animation:ripple .6s ease-out forwards;
+  pointer-events:none;
+}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+
+/* ---------- app bar ---------- */
+.appbar{
+  flex:none;
+  display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.homebtn{
+  flex:none;
+  display:inline-flex;align-items:center;
+  min-height:48px;padding:0 16px;
+  border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);
+  color:var(--accent);text-decoration:none;font-weight:600;font-size:.95rem;
+  transition:transform .12s ease;
+}
+.homebtn:active{transform:scale(.96)}
+.apptitle{flex:1;text-align:center;font-size:1.02rem;font-weight:700;letter-spacing:.02em;padding-right:76px}
+
+/* ---------- screens ---------- */
+.screens{
+  flex:1;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:14px 14px 24px;
+}
+.screen{min-height:100%}
+
+/* horizontal chips: one calculator at a time */
+.chips{
+  display:flex;gap:8px;
+  overflow-x:auto;
+  padding:2px 2px 14px;
+  scrollbar-width:none;
+}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;
+  min-height:46px;padding:0 18px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--muted);
+  font:inherit;font-weight:600;font-size:.92rem;
+  white-space:nowrap;cursor:pointer;
+  transition:transform .12s ease,background .2s,color .2s;
+}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--accent);color:#0b0b0d;border-color:transparent}
+
+/* ---------- calculator card ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+  animation:rise .35s ease;
+}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card h2{font-size:1.15rem;color:var(--accent);margin-bottom:4px}
+.sub{color:var(--muted);font-size:.86rem;line-height:1.45;margin-bottom:16px}
+
+.field{display:block;margin-bottom:12px}
+.flabel{display:block;font-size:.82rem;color:var(--muted);margin:0 0 6px 4px}
+.inrow{
+  display:flex;align-items:center;gap:8px;
+  min-height:54px;padding:0 8px 0 16px;
+  background:#0c0e12;border:1px solid var(--line);border-radius:16px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.inrow:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.inrow input{
+  flex:1;min-width:0;height:52px;
+  background:transparent;border:0;outline:0;
+  color:var(--text);font:inherit;font-size:1.12rem;
+  font-variant-numeric:tabular-nums;
+}
+.inrow input::placeholder{color:#4b5563}
+.unit{min-width:34px;text-align:right;color:var(--muted);font-size:.86rem}
+.field select{
+  width:100%;min-height:54px;
+  background:#0c0e12;border:1px solid var(--line);border-radius:16px;
+  color:var(--text);font:inherit;font-size:1rem;
+  padding:0 14px;outline:0;
+}
+.field select:focus{border-color:var(--accent)}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.btn{
+  min-height:52px;border:0;border-radius:16px;
+  font:inherit;font-weight:700;font-size:1rem;cursor:pointer;
+  transition:transform .12s ease,filter .2s;
+}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);color:#0b0b0d}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+
+/* result pills */
+.results{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.pill{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:52px;padding:12px 18px;
+  background:var(--surface2);border:1px solid var(--line);border-radius:999px;
+  animation:rise .3s ease backwards;
+}
+.pill .pl{color:var(--muted);font-size:.9rem}
+.pill .pv{font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;text-align:right}
+.pill .pv small{color:var(--muted);font-weight:500;font-size:.8rem}
+.pill.nikla{
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface2));
+}
+.pill.nikla .pv{color:var(--accent)}
+.pill.err{
+  justify-content:flex-start;
+  background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.4);
+  color:var(--err);font-weight:600;font-size:.92rem;
+  border-radius:18px;padding:12px 16px;
+}
+
+/* ---------- basic calculator ---------- */
+.basic{display:flex;flex-direction:column;gap:14px;min-height:100%}
+.display{
+  background:var(--surface);border:1px solid var(--line);border-radius:28px;
+  padding:22px 20px;min-height:180px;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;
+  overflow:hidden;
+}
+.expr{color:var(--muted);font-size:1rem;min-height:1.4em;text-align:right;word-break:break-word}
+.result{
+  font-size:clamp(2.2rem,12vw,3.4rem);font-weight:300;
+  font-variant-numeric:tabular-nums;text-align:right;word-break:break-all;
+  line-height:1.15;
+}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.key{
+  aspect-ratio:1;min-height:64px;
+  border:0;border-radius:999px;
+  font:inherit;font-size:1.5rem;font-weight:500;
+  background:#1c1f26;color:var(--text);cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  transition:transform .1s ease,filter .15s;
+}
+.key.fn{background:#2a2d36}
+.key.op{background:var(--accent);color:#0b0b0d;font-weight:600}
+.key:active,.key.down{transform:scale(.9);filter:brightness(1.3)}
+
+/* ---------- bottom navigation ---------- */
+.bnav{
+  flex:none;
+  position:sticky;bottom:0;z-index:5;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));
+  background:rgba(10,10,12,.94);
+  border-top:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.tab{
+  min-height:58px;border:0;border-radius:18px;
+  background:transparent;color:var(--muted);
+  font:inherit;font-size:.78rem;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  cursor:pointer;transition:color .2s,background .2s,transform .12s;
+}
+.tab:active{transform:scale(.95)}
+.tab .ico{font-size:1.25rem;line-height:1}
+.tab.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+
+/* ---------- formula guide ---------- */
+[data-tab="formula"]{--accent:#f472b6}
+.bnav{grid-template-columns:repeat(4,1fr)}
+.tab .ico{font-size:1.15rem}
+.fsearch input{
+  width:100%;min-height:52px;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  color:var(--text);font:inherit;font-size:1rem;padding:0 16px;outline:0;
+  margin-bottom:14px;
+}
+.fsearch input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.fsearch input::placeholder{color:#4b5563}
+.fcard{
+  background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  padding:16px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+.fcard h2{font-size:1.1rem;color:var(--accent);margin-bottom:10px}
+.frow{
+  padding:12px 14px;margin-bottom:10px;
+  background:var(--surface2);border:1px solid var(--line);border-radius:18px;
+}
+.frow:last-child{margin-bottom:0}
+.fname{font-weight:700;font-size:.95rem;margin-bottom:6px}
+.fform{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.92rem;color:var(--accent);
+  background:#0c0e12;border-radius:12px;padding:8px 10px;
+  overflow-x:auto;white-space:nowrap;
+}
+.fnote{color:var(--muted);font-size:.84rem;line-height:1.45;margin-top:6px}
+.fempty{color:var(--muted);text-align:center;padding:20px 0;font-size:.95rem}
+
+/* ---------- scientific calculator ---------- */
+[data-tab="sci"]{--accent:#a78bfa}
+.bnav{grid-template-columns:repeat(5,1fr);gap:4px;padding-left:6px;padding-right:6px}
+.tab{font-size:.66rem;min-height:56px}
+.tab .ico{font-size:1.1rem}
+.sdisp{
+  background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  padding:14px 16px;min-height:132px;margin-bottom:14px;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;
+  overflow:hidden;
+}
+.ssmall{color:var(--muted);font-size:.9rem;min-height:1.3em;text-align:right;word-break:break-all}
+.sbig{
+  font-size:clamp(1.8rem,9vw,2.6rem);font-weight:300;line-height:1.2;
+  font-variant-numeric:tabular-nums;text-align:right;word-break:break-all;max-width:100%;
+}
+.skeys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.skey{
+  min-height:50px;padding:0 2px;border:0;border-radius:14px;
+  background:#1c1f26;color:var(--text);
+  font:inherit;font-size:1rem;font-weight:500;cursor:pointer;
+  transition:transform .1s ease,filter .15s;
+}
+.skey.fn{background:#2a2d36}
+.skey.op{background:var(--accent);color:#0b0b0d;font-weight:700}
+.skey.mode.on{background:var(--accent);color:#0b0b0d;font-weight:700}
+.skey:active{transform:scale(.92);filter:brightness(1.25)}
+.skey sup{font-size:.68em}
+.shint{color:var(--muted);font-size:.8rem;line-height:1.45;margin-top:12px}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone" data-tab="elec">
+
+  <header class="appbar">
+    <a class="homebtn rip" href="index.html">← Home</a>
+    <h1 class="apptitle">Engineering Calc</h1>
+  </header>
+
+  <main class="screens">
+    <section class="screen" data-screen="elec">
+      <div class="chips" id="chipsElec" role="tablist"></div>
+      <div id="cardsElec"></div>
+    </section>
+
+    <section class="screen" data-screen="mech" hidden>
+      <div class="chips" id="chipsMech" role="tablist"></div>
+      <div id="cardsMech"></div>
+    </section>
+
+    <section class="screen" data-screen="basic" hidden>
+      <div class="basic">
+        <div class="display">
+          <div class="expr" id="expr"></div>
+          <div class="result" id="disp">0</div>
+        </div>
+        <div class="keys" id="keys"></div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="sci" hidden>
+      <div class="sdisp">
+        <div class="ssmall" id="sSmall"></div>
+        <div class="sbig" id="sBig">0</div>
+      </div>
+      <div class="skeys" id="sKeys"></div>
+      <p class="shint">Deg / Rad trig functions par asar karta hai. Bracket apne aap band ho jaata hai, jaise sin(30 bina ")" ke bhi chalega.</p>
+    </section>
+
+    <section class="screen" data-screen="formula" hidden>
+      <div class="fsearch">
+        <input id="fq" type="search" placeholder="Formula dhoondo (jaise ohm, torque, cable)" aria-label="Search formulas">
+      </div>
+      <div id="flist"></div>
+      <p class="fempty" id="fempty" hidden>Is naam ka koi formula nahi mila.</p>
+    </section>
+  </main>
+
+  <nav class="bnav" aria-label="Calculator sections">
+    <button class="tab rip" data-tab="elec" type="button"><span class="ico">⚡</span><span>Electrical</span></button>
+    <button class="tab rip" data-tab="mech" type="button"><span class="ico">⚙️</span><span>Mechanical</span></button>
+    <button class="tab rip" data-tab="basic" type="button"><span class="ico">🧮</span><span>Basic</span></button>
+    <button class="tab rip" data-tab="sci" type="button"><span class="ico">ƒx</span><span>Scientific</span></button>
+    <button class="tab rip" data-tab="formula" type="button"><span class="ico">📘</span><span>Formulas</span></button>
+  </nav>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = s => document.querySelector(s);
+
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+
+/* =====================================================================
+   NUMBER HELPERS
+   ===================================================================== */
+
+// Reads a number from an input. Empty input -> NaN (means "not given").
+function readNum(inp, label){
+  const t = (inp.value || '').trim();
+  if (t === '') return NaN;
+  const n = Number(t);
+  if (!isFinite(n)) throw new Error(label + ': sahi number daalo.');
+  return n;
+}
+// A value that must be given and must be greater than zero.
+function must(label, x){
+  if (isNaN(x)) throw new Error(label + ' daalo.');
+  if (x <= 0) throw new Error(label + ' 0 se bada hona chahiye.');
+  return x;
+}
+// Formats a number for display. Very large or very small numbers use exponent form.
+function fmt(x, dp){
+  if (dp == null) dp = 3;
+  if (!isFinite(x)) return '—';
+  const a = Math.abs(x);
+  if (a !== 0 && (a >= 1e9 || a < 1e-3)) return x.toExponential(3);
+  return x.toLocaleString('en-IN', { maximumFractionDigits: dp });
+}
+// One result pill. tag 'nikla' = calculated, 'diya' = given by user.
+function pill(r){
+  const p = el('div', 'pill' + (r.tag === 'nikla' ? ' nikla' : ''));
+  p.append(el('span', 'pl', r.label));
+  p.append(el('span', 'pv', r.value + (r.unit ? ' <small>' + r.unit + '</small>' : '')));
+  return p;
+}
+
+/* =====================================================================
+   ELECTRICAL CALCULATORS
+   Each: fields (inputs or selects), sub text, calc(v, u) -> result rows.
+   v = numbers (NaN if empty), u = selected values.
+   ===================================================================== */
+const ELEC = [
+
+  {
+    short: "Ohm's Law",
+    title: "Ohm's Law & DC Power",
+    sub: 'Koi 2 values daalo, baaki apne aap nikal jaayengi.',
+    fields: [
+      { k:'V', label:'Voltage (V)', unit:'V', ph:'eg. 12' },
+      { k:'I', label:'Current (I)', unit:'A', ph:'eg. 2' },
+      { k:'R', label:'Resistance (R)', unit:'Ω', ph:'eg. 6' },
+      { k:'P', label:'Power (P)', unit:'', ph:'eg. 24' },
+      { k:'Pu', type:'select', label:'Power unit', opts:[['W','Watt (W)'],['kW','Kilowatt (kW)']], def:'W' }
+    ],
+    calc: (v, u) => {
+      const names = { V:'Voltage', I:'Current', R:'Resistance', P:'Power' };
+      const g = { V:v.V, I:v.I, R:v.R, P: isNaN(v.P) ? NaN : v.P * (u.Pu === 'kW' ? 1000 : 1) };
+      Object.keys(g).forEach(k => { if (!isNaN(g[k])) must(names[k], g[k]); });
+      const have = k => !isNaN(g[k]);
+      let V = g.V, I = g.I, R = g.R, P = g.P;
+      if (have('V') && have('I')){ R = V / I; P = V * I; }
+      else if (have('V') && have('R')){ I = V / R; P = V * V / R; }
+      else if (have('I') && have('R')){ V = I * R; P = I * I * R; }
+      else if (have('V') && have('P')){ I = P / V; R = V * V / P; }
+      else if (have('I') && have('P')){ V = P / I; R = P / (I * I); }
+      else if (have('R') && have('P')){ I = Math.sqrt(P / R); V = Math.sqrt(P * R); }
+      else throw new Error('Kam se kam 2 values daalo.');
+      const tg = k => have(k) ? 'diya' : 'nikla';
+      return [
+        { label:'Voltage', value:fmt(V), unit:'V', tag:tg('V') },
+        { label:'Current', value:fmt(I), unit:'A', tag:tg('I') },
+        { label:'Resistance', value:fmt(R), unit:'Ω', tag:tg('R') },
+        { label:'Power', value:fmt(P), unit:'W', tag:tg('P') },
+        { label:'Power', value:fmt(P / 1000, 4), unit:'kW', tag:tg('P') }
+      ];
+    }
+  },
+
+  {
+    short: 'AC Power',
+    title: 'AC Power (1-Phase & 3-Phase)',
+    sub: 'Voltage, current aur power factor se kVA, kW, kVAR nikalo.',
+    fields: [
+      { k:'V', label:'Voltage (V, line)', unit:'V', ph:'eg. 415' },
+      { k:'I', label:'Current (I)', unit:'A', ph:'eg. 10' },
+      { k:'PF', label:'Power factor (cos φ)', unit:'', ph:'eg. 0.85', def:'0.85' },
+      { k:'ph', type:'select', label:'Phase', opts:[['1','Single phase (1-ph)'],['3','Three phase (3-ph)']], def:'3' }
+    ],
+    calc: (v, u) => {
+      const V = must('Voltage', v.V);
+      const I = must('Current', v.I);
+      if (isNaN(v.PF)) throw new Error('Power factor daalo (0 se 1).');
+      if (v.PF <= 0 || v.PF > 1) throw new Error('Power factor 0.01 se 1 ke beech hona chahiye.');
+      const k = u.ph === '3' ? Math.sqrt(3) : 1;
+      const S = V * I * k;
+      const P = S * v.PF;
+      const Q = S * Math.sqrt(1 - v.PF * v.PF);
+      return [
+        { label:'Apparent power (S)', value:fmt(S / 1000), unit:'kVA', tag:'nikla' },
+        { label:'Real power (P)', value:fmt(P / 1000), unit:'kW', tag:'nikla' },
+        { label:'Reactive power (Q)', value:fmt(Q / 1000), unit:'kVAR', tag:'nikla' }
+      ];
+    }
+  },
+
+  {
+    short: 'Voltage Drop',
+    title: 'Voltage Drop (Cable)',
+    sub: 'Size aur length se voltage drop. Sirf resistance use hota hai, final check IS/IEC se karo.',
+    fields: [
+      { k:'L', label:'Cable length (one way)', unit:'m', ph:'eg. 50' },
+      { k:'I', label:'Load current (I)', unit:'A', ph:'eg. 20' },
+      { k:'sz', type:'select', label:'Cable size (conductor)',
+        opts:['1.5','2.5','4','6','10','16','25','35','50','70','95','120','150','185','240'].map(x => [x, x + ' mm²']),
+        def:'4' },
+      { k:'mat', type:'select', label:'Material', opts:[['cu','Copper'],['al','Aluminium']], def:'cu' },
+      { k:'ph', type:'select', label:'Phase', opts:[['1','Single phase (1-ph)'],['3','Three phase (3-ph)']], def:'1' },
+      { k:'Vs', label:'Supply voltage (optional)', unit:'V', ph:'eg. 230 ya 415' }
+    ],
+    calc: (v, u) => {
+      const L = must('Cable length', v.L);
+      const I = must('Load current', v.I);
+      const A = Number(u.sz);
+      const rho = u.mat === 'al' ? 0.0282 : 0.0175;     // ohm·mm²/m at 20°C
+      const k = u.ph === '3' ? Math.sqrt(3) : 2;        // 1-ph: go + return
+      const Vd = k * L * I * rho / A;
+      const rows = [ { label:'Voltage drop', value:fmt(Vd, 2), unit:'V', tag:'nikla' } ];
+      if (!isNaN(v.Vs)){
+        const pct = Vd / must('Supply voltage', v.Vs) * 100;
+        rows.push({ label:'Voltage drop', value:fmt(pct, 2), unit:'%', tag:'nikla' });
+        rows.push({ label:'Lighting limit (3%)', value: pct <= 3 ? '✓ Theek hai' : '✗ Zyada', unit:'', tag:'nikla' });
+        rows.push({ label:'Feeder limit (5%)', value: pct <= 5 ? '✓ Theek hai' : '✗ Zyada', unit:'', tag:'nikla' });
+      }
+      return rows;
+    }
+  },
+
+  {
+    short: 'Energy & Bill',
+    title: 'Electrical Energy & Bill',
+    sub: 'Power aur roz ke ghante se units (kWh), Joules aur ₹ bill.',
+    fields: [
+      { k:'P', label:'Appliance power', unit:'W', ph:'eg. 1500' },
+      { k:'H', label:'Hours per day', unit:'h', ph:'eg. 5' },
+      { k:'D', label:'Days per month', unit:'days', ph:'30', def:'30' },
+      { k:'Rt', label:'Rate per unit', unit:'₹', ph:'7', def:'7' }
+    ],
+    calc: (v) => {
+      const P = must('Appliance power', v.P);
+      const H = must('Hours per day', v.H);
+      const D = isNaN(v.D) ? 30 : must('Days per month', v.D);
+      const Rt = isNaN(v.Rt) ? 7 : v.Rt;
+      if (Rt < 0) throw new Error('Rate negative nahi ho sakta.');
+      const kWhDay = P * H / 1000;
+      const kWhMonth = kWhDay * D;
+      return [
+        { label:'Energy per day', value:fmt(kWhDay, 3), unit:'kWh', tag:'nikla' },
+        { label:'Energy per day', value:fmt(kWhDay * 3.6e6, 0), unit:'J', tag:'nikla' },
+        { label:'Cost per day', value:'₹ ' + fmt(kWhDay * Rt, 2), unit:'', tag:'nikla' },
+        { label:'Units per month', value:fmt(kWhMonth, 2), unit:'kWh', tag:'nikla' },
+        { label:'Estimated monthly bill', value:'₹ ' + fmt(kWhMonth * Rt, 2), unit:'', tag:'nikla' }
+      ];
+    }
+  },
+
+  {
+    short: 'Transformer',
+    title: 'Transformer Ratio & Rating',
+    sub: 'Single-phase transformer. Secondary voltage ya dono turns daalo.',
+    fields: [
+      { k:'V1', label:'Primary voltage (V1)', unit:'V', ph:'eg. 11000' },
+      { k:'V2', label:'Secondary voltage (V2) – optional', unit:'V', ph:'eg. 230' },
+      { k:'N1', label:'Primary turns (N1) – optional', unit:'', ph:'eg. 1000' },
+      { k:'N2', label:'Secondary turns (N2) – optional', unit:'', ph:'eg. 21' },
+      { k:'kVA', label:'Rating – optional', unit:'kVA', ph:'eg. 100' }
+    ],
+    calc: (v) => {
+      const V1 = must('Primary voltage', v.V1);
+      if (!isNaN(v.N1)) must('Primary turns', v.N1);
+      if (!isNaN(v.N2)) must('Secondary turns', v.N2);
+      let V2 = v.V2;
+      if (isNaN(V2)){
+        if (isNaN(v.N1) || isNaN(v.N2)) throw new Error('Secondary voltage ya dono turns (N1 aur N2) daalo.');
+        V2 = V1 * v.N2 / v.N1;
+      } else {
+        must('Secondary voltage', V2);
+      }
+      const ratio = V1 / V2;
+      const type = V2 < V1 ? 'Step-down (voltage kam)' : V2 > V1 ? 'Step-up (voltage zyada)' : '1 : 1';
+      const rows = [
+        { label:'Voltage ratio', value:fmt(ratio) + ' : 1', unit:'', tag:'nikla' },
+        { label:'Type', value:type, unit:'', tag:'nikla' },
+        { label:'Secondary voltage', value:fmt(V2, 2), unit:'V', tag: isNaN(v.V2) ? 'nikla' : 'diya' }
+      ];
+      if (!isNaN(v.N1) && !isNaN(v.N2)){
+        rows.push({ label:'Turns ratio (N1 : N2)', value:fmt(v.N1 / v.N2) + ' : 1', unit:'', tag:'nikla' });
+      }
+      if (!isNaN(v.kVA)){
+        const kva = must('Rating kVA', v.kVA);
+        rows.push({ label:'Rating', value:fmt(kva, 2), unit:'kVA', tag:'diya' });
+        rows.push({ label:'Primary current', value:fmt(kva * 1000 / V1, 2), unit:'A', tag:'nikla' });
+        rows.push({ label:'Secondary current', value:fmt(kva * 1000 / V2, 2), unit:'A', tag:'nikla' });
+      }
+      return rows;
+    }
+  },
+
+  {
+    short: 'Motor & Cap',
+    title: 'Motor FLC & Capacitor kVAR',
+    sub: 'Approximate value. Final check motor ki nameplate se karo.',
+    fields: [
+      { k:'kW', label:'Motor output power', unit:'kW', ph:'eg. 7.5' },
+      { k:'V', label:'Supply voltage', unit:'V', ph:'eg. 415' },
+      { k:'ph', type:'select', label:'Phase', opts:[['1','Single phase'],['3','Three phase']], def:'3' },
+      { k:'PF', label:'Existing power factor', unit:'', ph:'0.80', def:'0.80' },
+      { k:'PFt', label:'Target power factor (optional)', unit:'', ph:'0.95', def:'0.95' },
+      { k:'Eff', label:'Motor efficiency', unit:'%', ph:'90', def:'90' }
+    ],
+    calc: (v, u) => {
+      const kW = must('Motor power', v.kW);
+      const V = must('Supply voltage', v.V);
+      if (isNaN(v.PF)) throw new Error('Existing power factor daalo.');
+      if (v.PF <= 0 || v.PF > 1) throw new Error('Power factor 0.01 se 1 ke beech hona chahiye.');
+      const eff = (isNaN(v.Eff) ? 90 : must('Efficiency', v.Eff)) / 100;
+      if (eff > 1) throw new Error('Efficiency 100% se zyada nahi ho sakti.');
+      const k = u.ph === '3' ? Math.sqrt(3) : 1;
+      const I = kW * 1000 / (k * V * v.PF * eff);
+      const rows = [ { label:'Full load current (FLC)', value:fmt(I, 2), unit:'A', tag:'nikla' } ];
+      if (!isNaN(v.PFt)){
+        if (v.PFt <= 0 || v.PFt > 1) throw new Error('Target PF 0.01 se 1 ke beech hona chahiye.');
+        if (v.PFt <= v.PF) throw new Error('Target PF existing PF se zyada hona chahiye.');
+        const Qc = kW * (Math.tan(Math.acos(v.PF)) - Math.tan(Math.acos(v.PFt)));
+        rows.push({ label:'Capacitor bank', value:fmt(Qc, 2), unit:'kVAR', tag:'nikla' });
+      }
+      return rows;
+    }
+  }
+];
+
+/* =====================================================================
+   MECHANICAL CALCULATORS
+   ===================================================================== */
+const MECH = [
+
+  {
+    short: 'Force & Work',
+    title: 'Force, Work & Power',
+    sub: 'F = m × a, W = F × d, P = W ÷ t. Jitna jaanna ho utna daalo.',
+    fields: [
+      { k:'m', label:'Mass (m)', unit:'kg', ph:'eg. 10' },
+      { k:'a', label:'Acceleration (a)', unit:'m/s²', ph:'9.81', def:'9.81' },
+      { k:'d', label:'Distance (d) – optional', unit:'m', ph:'eg. 5' },
+      { k:'t', label:'Time (t) – optional', unit:'s', ph:'eg. 2' }
+    ],
+    calc: (v) => {
+      const m = must('Mass', v.m);
+      const a = must('Acceleration', v.a);
+      const F = m * a;
+      const rows = [ { label:'Force (F = m × a)', value:fmt(F), unit:'N', tag:'nikla' } ];
+      let W;
+      if (!isNaN(v.d)){
+        W = F * must('Distance', v.d);
+        rows.push({ label:'Work (W = F × d)', value:fmt(W), unit:'J', tag:'nikla' });
+      }
+      if (!isNaN(v.t)){
+        if (W === undefined) throw new Error('Power ke liye distance (d) bhi daalo.');
+        const P = W / must('Time', v.t);
+        rows.push({ label:'Power (P = W ÷ t)', value:fmt(P), unit:'W', tag:'nikla' });
+        rows.push({ label:'Power', value:fmt(P / 745.7, 4), unit:'HP', tag:'nikla' });
+      }
+      return rows;
+    }
+  },
+
+  {
+    short: 'Torque & RPM',
+    title: 'Torque, RPM & Shaft Power',
+    sub: 'Teen mein se koi 2 values daalo. Torque, RPM aur power, teeno ek dusre se nikal sakte hain.',
+    fields: [
+      { k:'T', label:'Torque (T)', unit:'N·m', ph:'eg. 50' },
+      { k:'N', label:'Speed (N)', unit:'RPM', ph:'eg. 1450' },
+      { k:'P', label:'Power (P)', unit:'', ph:'eg. 7.5' },
+      { k:'Pu', type:'select', label:'Power unit', opts:[['kW','Kilowatt (kW)'],['HP','Horsepower (HP)']], def:'kW' }
+    ],
+    calc: (v, u) => {
+      const T0 = v.T, N0 = v.N;
+      const P0 = isNaN(v.P) ? NaN : v.P * (u.Pu === 'HP' ? 0.7457 : 1);
+      [['Torque', T0], ['RPM', N0], ['Power', P0]].forEach(([n, x]) => { if (!isNaN(x)) must(n, x); });
+      const have = x => !isNaN(x);
+      let T = T0, N = N0, Pk = P0;
+      if (have(T0) && have(N0)) Pk = T0 * N0 / 9549.3;
+      else if (have(T0) && have(P0)) N = P0 * 9549.3 / T0;
+      else if (have(N0) && have(P0)) T = P0 * 9549.3 / N0;
+      else throw new Error('Kam se kam 2 values daalo.');
+      return [
+        { label:'Torque', value:fmt(T), unit:'N·m', tag: have(T0) ? 'diya' : 'nikla' },
+        { label:'Speed', value:fmt(N, 1), unit:'RPM', tag: have(N0) ? 'diya' : 'nikla' },
+        { label:'Power', value:fmt(Pk, 4), unit:'kW', tag: have(P0) ? 'diya' : 'nikla' },
+        { label:'Power', value:fmt(Pk / 0.7457, 3), unit:'HP', tag: have(P0) ? 'diya' : 'nikla' }
+      ];
+    }
+  },
+
+  {
+    short: 'Stress & E',
+    title: "Stress, Strain & Young's Modulus",
+    sub: "Force aur area se stress, length aur change se strain. Dono ho to E (Young's modulus) nikalta hai.",
+    fields: [
+      { k:'F', label:'Force (F)', unit:'N', ph:'eg. 10000' },
+      { k:'A', label:'Area (A)', unit:'mm²', ph:'eg. 100' },
+      { k:'L0', label:'Original length (L)', unit:'mm', ph:'eg. 1000' },
+      { k:'dL', label:'Change in length (ΔL)', unit:'mm', ph:'eg. 0.5' }
+    ],
+    calc: (v) => {
+      const rows = [];
+      let sigma, eps, E;
+      if (!isNaN(v.F) && !isNaN(v.A)){
+        sigma = v.F / must('Area', v.A);
+        rows.push({ label:'Stress (σ = F / A)', value:fmt(sigma), unit:'MPa', tag:'nikla' });
+      }
+      if (!isNaN(v.dL) && !isNaN(v.L0)){
+        eps = v.dL / must('Original length', v.L0);
+        rows.push({ label:'Strain (ε = ΔL / L)', value:fmt(eps, 6), unit:'', tag:'nikla' });
+        rows.push({ label:'Strain', value:fmt(eps * 100, 4), unit:'%', tag:'nikla' });
+      }
+      if (sigma === undefined && eps === undefined) throw new Error('Force + Area, ya Length + Change daalo.');
+      if (sigma !== undefined && eps !== undefined){
+        if (eps === 0) throw new Error('Change in length 0 hai, E nikal nahi sakta.');
+        E = sigma / eps;
+        rows.push({ label:"Young's modulus (E = σ / ε)", value:fmt(E / 1000, 2), unit:'GPa', tag:'nikla' });
+      }
+      return rows;
+    }
+  },
+
+  {
+    short: 'KE & PE',
+    title: 'Kinetic & Potential Energy',
+    sub: 'KE = ½ m v², PE = m g h. Velocity ya height me se kam se kam ek daalo.',
+    fields: [
+      { k:'m', label:'Mass (m)', unit:'kg', ph:'eg. 5' },
+      { k:'v', label:'Velocity (v) – optional', unit:'m/s', ph:'eg. 10' },
+      { k:'h', label:'Height (h) – optional', unit:'m', ph:'eg. 20' },
+      { k:'g', label:'Gravity (g)', unit:'m/s²', ph:'9.81', def:'9.81' }
+    ],
+    calc: (v) => {
+      const m = must('Mass', v.m);
+      const g = isNaN(v.g) ? 9.81 : must('Gravity', v.g);
+      if (isNaN(v.v) && isNaN(v.h)) throw new Error('Velocity ya height me se kam se kam ek daalo.');
+      const rows = [];
+      if (!isNaN(v.v)){
+        const vel = must('Velocity', v.v);
+        const KE = 0.5 * m * vel * vel;
+        rows.push({ label:'Kinetic energy', value:fmt(KE), unit:'J', tag:'nikla' });
+        rows.push({ label:'Kinetic energy', value:fmt(KE / 1000, 4), unit:'kJ', tag:'nikla' });
+      }
+      if (!isNaN(v.h)){
+        const PE = m * g * must('Height', v.h);
+        rows.push({ label:'Potential energy', value:fmt(PE), unit:'J', tag:'nikla' });
+        rows.push({ label:'Potential energy', value:fmt(PE / 1000, 4), unit:'kJ', tag:'nikla' });
+      }
+      return rows;
+    }
+  },
+
+  {
+    short: 'Reynolds',
+    title: 'Pipe Flow & Reynolds Number',
+    sub: 'Viscosity ka default pani (20°C) ke liye hai. Velocity ya flow rate me se ek daalo.',
+    fields: [
+      { k:'Q', label:'Flow rate (Q) – optional', unit:'m³/s', ph:'eg. 0.005' },
+      { k:'V', label:'Velocity (v) – optional', unit:'m/s', ph:'eg. 1.5' },
+      { k:'D', label:'Pipe diameter (D)', unit:'m', ph:'eg. 0.05' },
+      { k:'nu', label:'Kinematic viscosity (ν)', unit:'m²/s', ph:'1.004e-6', def:'1.004e-6' }
+    ],
+    calc: (v) => {
+      const D = must('Pipe diameter', v.D);
+      const nu = must('Viscosity', v.nu);
+      let vel, Q;
+      if (!isNaN(v.V)){
+        vel = must('Velocity', v.V);
+        Q = vel * Math.PI * D * D / 4;
+      } else if (!isNaN(v.Q)){
+        Q = must('Flow rate', v.Q);
+        vel = Q / (Math.PI * D * D / 4);
+      } else {
+        throw new Error('Velocity ya flow rate me se ek daalo.');
+      }
+      const Re = vel * D / nu;
+      const regime = Re < 2300 ? 'Laminar (shaant flow)' : Re < 4000 ? 'Transitional (beech ka)' : 'Turbulent (halchal wala)';
+      return [
+        { label:'Velocity', value:fmt(vel), unit:'m/s', tag:'nikla' },
+        { label:'Flow rate', value:fmt(Q), unit:'m³/s', tag:'nikla' },
+        { label:'Reynolds number (Re)', value:fmt(Re, 0), unit:'', tag:'nikla' },
+        { label:'Flow type', value:regime, unit:'', tag:'nikla' }
+      ];
+    }
+  },
+
+  {
+    short: 'Gear Ratio',
+    title: 'Gear Ratio & Output Speed',
+    sub: 'Driver aur driven gear ke teeth daalo. Input speed ya torque daaloge to output bhi nikal jaayega.',
+    fields: [
+      { k:'N1', label:'Driver gear teeth (N1)', unit:'teeth', ph:'eg. 20' },
+      { k:'N2', label:'Driven gear teeth (N2)', unit:'teeth', ph:'eg. 60' },
+      { k:'Nin', label:'Input speed – optional', unit:'RPM', ph:'eg. 1000' },
+      { k:'Tin', label:'Input torque – optional', unit:'N·m', ph:'eg. 10' },
+      { k:'Eff', label:'Efficiency', unit:'%', ph:'95', def:'95' }
+    ],
+    calc: (v) => {
+      const z1 = must('Driver teeth', v.N1);
+      const z2 = must('Driven teeth', v.N2);
+      if (!Number.isInteger(z1) || !Number.isInteger(z2)) throw new Error('Teeth whole number hone chahiye.');
+      const i = z2 / z1;
+      const rows = [
+        { label:'Gear ratio', value:'1 : ' + fmt(i), unit:'', tag:'nikla' },
+        { label:'Type', value: i > 1 ? 'Speed kam, torque zyada' : i < 1 ? 'Speed zyada, torque kam' : 'Same speed', unit:'', tag:'nikla' }
+      ];
+      if (!isNaN(v.Nin)){
+        rows.push({ label:'Output speed', value:fmt(must('Input speed', v.Nin) / i, 1), unit:'RPM', tag:'nikla' });
+      }
+      if (!isNaN(v.Tin)){
+        const eff = (isNaN(v.Eff) ? 100 : must('Efficiency', v.Eff)) / 100;
+        if (eff > 1) throw new Error('Efficiency 100% se zyada nahi ho sakti.');
+        rows.push({ label:'Output torque', value:fmt(must('Input torque', v.Tin) * i * eff, 2), unit:'N·m', tag:'nikla' });
+      }
+      return rows;
+    }
+  }
+];
+
+/* =====================================================================
+   BUILD CARDS AND CHIPS
+   ===================================================================== */
+function renderCard(def){
+  const card = el('article', 'card');
+  card.hidden = true;
+  card.append(el('h2', '', def.title), el('p', 'sub', def.sub));
+
+  const form = el('form', '');
+  form.noValidate = true;
+
+  def.fields.forEach(f => {
+    const wrap = el('label', 'field');
+    wrap.append(el('span', 'flabel', f.label));
+    if (f.type === 'select'){
+      const sel = el('select', '');
+      sel.name = f.k;
+      f.opts.forEach(o => { const op = el('option', '', o[1]); op.value = o[0]; sel.append(op); });
+      sel.value = f.def;
+      wrap.append(sel);
+    } else {
+      const row = el('div', 'inrow');
+      const inp = el('input', '');
+      inp.type = 'text';
+      inp.inputMode = 'decimal';
+      inp.name = f.k;
+      inp.autocomplete = 'off';
+      inp.placeholder = f.ph || '';
+      inp.value = f.def == null ? '' : f.def;
+      row.append(inp);
+      if (f.unit) row.append(el('span', 'unit', f.unit));
+      wrap.append(row);
+    }
+    form.append(wrap);
+  });
+
+  const actions = el('div', 'actions');
+  const calcBtn = el('button', 'btn primary rip', 'Calculate');
+  calcBtn.type = 'submit';
+  const resetBtn = el('button', 'btn ghost rip', 'Reset');
+  resetBtn.type = 'button';
+  actions.append(calcBtn, resetBtn);
+  form.append(actions);
+
+  const out = el('div', 'results');
+  card.append(form, out);
+
+  function run(){
+    out.innerHTML = '';
+    try{
+      const v = {}, u = {};
+      def.fields.forEach(f => {
+        if (f.type === 'select') u[f.k] = form.elements[f.k].value;
+        else v[f.k] = readNum(form.elements[f.k], f.label);
+      });
+      def.calc(v, u).forEach(r => out.append(pill(r)));
+    }catch(err){
+      out.append(el('div', 'pill err', '⚠ ' + err.message));
+    }
+  }
+  function reset(){
+    def.fields.forEach(f => {
+      form.elements[f.k].value = f.type === 'select' ? f.def : (f.def == null ? '' : f.def);
+    });
+    out.innerHTML = '';
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); run(); });
+  resetBtn.addEventListener('click', reset);
+  return card;
+}
+
+// One chip per calculator. Only one card is visible at a time.
+function buildGroup(list, chipsId, cardsId){
+  const chips = $('#' + chipsId);
+  const cards = $('#' + cardsId);
+  const cardEls = list.map(renderCard);
+  list.forEach((d, i) => {
+    const c = el('button', 'chip rip', d.short);
+    c.type = 'button';
+    c.addEventListener('click', () => show(i));
+    chips.append(c);
+    cards.append(cardEls[i]);
+  });
+  function show(i){
+    chips.querySelectorAll('.chip').forEach((c, j) => c.classList.toggle('on', j === i));
+    cardEls.forEach((c, j) => { c.hidden = j !== i; });
+  }
+  show(0);
+}
+
+/* =====================================================================
+   TABS (bottom navigation)
+   ===================================================================== */
+const TABS = ['elec', 'mech', 'basic', 'sci', 'formula'];
+function setTab(t){
+  $('#phone').dataset.tab = t;
+  document.querySelectorAll('.screen').forEach(s => { s.hidden = s.dataset.screen !== t; });
+  document.querySelectorAll('.tab').forEach(b => {
+    const on = b.dataset.tab === t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  try { localStorage.setItem('calc-tab', t); } catch(e){}
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+/* =====================================================================
+   RIPPLE + HAPTIC-LIKE FEEDBACK
+   ===================================================================== */
+document.addEventListener('pointerdown', e => {
+  const host = e.target.closest && e.target.closest('.rip');
+  if (!host) return;
+  const r = host.getBoundingClientRect();
+  const d = Math.max(r.width, r.height) * 2;
+  const s = el('span', 'ripple');
+  s.style.width = s.style.height = d + 'px';
+  s.style.left = (e.clientX - r.left - d / 2) + 'px';
+  s.style.top = (e.clientY - r.top - d / 2) + 'px';
+  host.append(s);
+  setTimeout(() => s.remove(), 600);
+  if (navigator.vibrate) navigator.vibrate(8);
+});
+
+/* =====================================================================
+   BASIC CALCULATOR
+   ===================================================================== */
+const dispEl = $('#disp');
+const exprEl = $('#expr');
+const keysEl = $('#keys');
+
+const KEY_ROWS = [
+  ['C', '⌫', '%', '÷'],
+  ['7', '8', '9', '×'],
+  ['4', '5', '6', '−'],
+  ['1', '2', '3', '+'],
+  ['±', '0', '.', '=']
+];
+KEY_ROWS.flat().forEach(k => {
+  const cls = /[÷×−+=]/.test(k) ? 'op' : /[C⌫%±]/.test(k) ? 'fn' : 'num';
+  const b = el('button', 'key rip ' + cls, k);
+  b.type = 'button';
+  b.dataset.k = k;
+  b.setAttribute('aria-label', k);
+  keysEl.append(b);
+});
+
+const OPS = {
+  '+': (a, b) => a + b,
+  '−': (a, b) => a - b,
+  '×': (a, b) => a * b,
+  '÷': (a, b) => b === 0 ? NaN : a / b
+};
+
+let cur = '0', prev = null, op = null, fresh = true, err = false;
+
+// Shows a number without long floating point tails (0.1 + 0.2 -> 0.3)
+function fmtNum(x){
+  if (!isFinite(x)) return 'Error';
+  let s = parseFloat(x.toPrecision(12)).toString();
+  if (s.length > 13) s = x.toExponential(5);
+  return s;
+}
+function dispShow(){
+  if (err){
+    dispEl.textContent = 'Error';
+    exprEl.textContent = 'Zero se divide nahi hota';
+    return;
+  }
+  dispEl.textContent = cur;
+  exprEl.textContent = (op !== null && prev !== null) ? fmtNum(prev) + ' ' + op : '';
+}
+function resetCalc(){
+  cur = '0'; prev = null; op = null; fresh = true; err = false;
+}
+function setErr(){
+  err = true; cur = '0'; prev = null; op = null;
+  dispShow();
+}
+
+function press(k){
+  if (err) resetCalc();
+  if (k === 'C'){ resetCalc(); return dispShow(); }
+
+  if (/^[0-9]$/.test(k)){
+    if (fresh){ cur = k; fresh = false; }
+    else if (cur.replace(/[^0-9]/g, '').length < 12) cur = cur === '0' ? k : cur + k;
+  }
+  else if (k === '.'){
+    if (fresh){ cur = '0.'; fresh = false; }
+    else if (!cur.includes('.')) cur += '.';
+  }
+  else if (k === '⌫'){
+    if (!fresh){
+      cur = cur.length > 1 ? cur.slice(0, -1) : '0';
+      if (cur === '-') cur = '0';
+    }
+  }
+  else if (k === '±'){
+    if (cur !== '0') cur = cur.charAt(0) === '-' ? cur.slice(1) : '-' + cur;
+  }
+  else if (k === '%'){
+    cur = fmtNum(parseFloat(cur) / 100);
+    fresh = false;
+  }
+  else if (k === '='){
+    if (op === null) return dispShow();
+    const r = OPS[op](prev, parseFloat(cur));
+    if (!isFinite(r)) return setErr();
+    cur = fmtNum(r); prev = null; op = null; fresh = true;
+  }
+  else {                       // + − × ÷
+    const curN = parseFloat(cur);
+    if (prev !== null && !fresh){
+      const r = OPS[op](prev, curN);
+      if (!isFinite(r)) return setErr();
+      prev = r; cur = fmtNum(r);
+    } else {
+      prev = curN;
+    }
+    op = k; fresh = true;
+  }
+  dispShow();
+}
+
+keysEl.addEventListener('click', e => {
+  const b = e.target.closest('.key');
+  if (b) press(b.dataset.k);
+});
+
+// Keyboard support (only when the Basic tab is open)
+const KEYMAP = {
+  '0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9',
+  '.':'.', ',':'.', '+':'+', '-':'−', '*':'×', 'x':'×', 'X':'×', '/':'÷',
+  '%':'%', 'Enter':'=', '=':'=', 'Backspace':'⌫', 'Escape':'C', 'Delete':'C', 'c':'C', 'C':'C'
+};
+function flash(k){
+  const b = keysEl.querySelector('[data-k="' + k + '"]');
+  if (!b) return;
+  b.classList.add('down');
+  setTimeout(() => b.classList.remove('down'), 120);
+}
+document.addEventListener('keydown', e => {
+  const curTab = $('#phone').dataset.tab;
+  if (curTab !== 'basic' && curTab !== 'sci') return;
+  const t = (e.target.tagName || '').toLowerCase();
+  if (t === 'input' || t === 'select' || t === 'textarea') return;
+  if (curTab === 'sci'){ if (sciKey(e.key)) e.preventDefault(); return; }
+  const k = KEYMAP[e.key];
+  if (!k) return;
+  e.preventDefault();
+  press(k);
+  flash(k);
+});
+
+/* =====================================================================
+   FORMULA GUIDE
+   ===================================================================== */
+const FORMULAS = [
+  {
+    group: 'Electrical',
+    items: [
+      { name:"Ohm's law", f:'V = I × R', note:'I = V ÷ R, R = V ÷ I' },
+      { name:'DC power', f:'P = V × I = I² × R = V² ÷ R', note:'Watt (W). 1 kW = 1000 W' },
+      { name:'Single-phase apparent power', f:'S = V × I', note:'VA (volt-ampere). 1 kVA = 1000 VA' },
+      { name:'Real power (1-ph)', f:'P = V × I × cos φ', note:'cos φ = power factor' },
+      { name:'Reactive power (1-ph)', f:'Q = V × I × sin φ', note:'VAR' },
+      { name:'Three-phase power', f:'S = √3 × VL × IL', note:'P = √3 × VL × IL × cos φ.  VL, IL = line voltage aur current' },
+      { name:'Voltage drop (1-phase)', f:'Vd = 2 × L × I × ρ ÷ A', note:'L = one-way length (m), A = area (mm²). ρ copper = 0.0175, aluminium = 0.0282 Ω·mm²/m' },
+      { name:'Voltage drop (3-phase)', f:'Vd = √3 × L × I × ρ ÷ A', note:'Same units as above' },
+      { name:'Energy', f:'E (kWh) = P (kW) × t (h)', note:'1 kWh = 3.6 × 10⁶ J' },
+      { name:'Electricity bill', f:'Cost = kWh × rate (₹ per unit)', note:'Monthly = roz ke units × din' },
+      { name:'Transformer ratio', f:'V1 ÷ V2 = N1 ÷ N2 = I2 ÷ I1', note:'Step-down: V2 < V1' },
+      { name:'Transformer rating', f:'kVA = V × I ÷ 1000', note:'Primary current I1 = kVA × 1000 ÷ V1' },
+      { name:'Motor FLC (3-phase)', f:'I = P ÷ (√3 × V × pf × η)', note:'P in watts, η = efficiency (0.9 = 90%)' },
+      { name:'Motor FLC (1-phase)', f:'I = P ÷ (V × pf × η)', note:'Nameplate value hi final maano' },
+      { name:'Capacitor bank', f:'Qc = P × (tan φ1 − tan φ2)', note:'φ1 = existing, φ2 = target. Result kVAR' }
+    ]
+  },
+  {
+    group: 'Mechanical',
+    items: [
+      { name:'Force (Newton law)', f:'F = m × a', note:'N = kg × m/s²' },
+      { name:'Work', f:'W = F × d', note:'Joule (J) = N × m' },
+      { name:'Power', f:'P = W ÷ t', note:'Watt. 1 HP = 745.7 W' },
+      { name:'Power from torque', f:'P (kW) = T × N ÷ 9549.3', note:'T = N·m, N = RPM. Ya P = 2πNT ÷ 60 (W)' },
+      { name:'Torque from power', f:'T = P × 9549.3 ÷ N', note:'P in kW' },
+      { name:'Stress', f:'σ = F ÷ A', note:'MPa = N/mm²' },
+      { name:'Strain', f:'ε = ΔL ÷ L', note:'Bina unit (ya %)' },
+      { name:"Young's modulus", f:'E = σ ÷ ε', note:'Hooke ka law. Steel ≈ 200 GPa' },
+      { name:'Kinetic energy', f:'KE = ½ × m × v²', note:'Joule' },
+      { name:'Potential energy', f:'PE = m × g × h', note:'g = 9.81 m/s²' },
+      { name:'Flow velocity', f:'v = Q ÷ A,  A = π × D² ÷ 4', note:'Q = m³/s, D = pipe diameter (m)' },
+      { name:'Reynolds number', f:'Re = v × D ÷ ν', note:'Re < 2300 laminar, 2300–4000 transition, > 4000 turbulent' },
+      { name:'Gear ratio', f:'i = N2 ÷ N1', note:'N1 = driver teeth, N2 = driven teeth' },
+      { name:'Output speed', f:'n_out = n_in ÷ i', note:'i > 1 ho to speed kam, torque zyada' },
+      { name:'Output torque', f:'T_out = T_in × i × η', note:'η = efficiency' }
+    ]
+  },
+  {
+    group: 'Basic',
+    items: [
+      { name:'Percent', f:'x% = x ÷ 100', note:'% button ye karta hai' },
+      { name:'Sign change', f:'± ', note:'Positive aur negative ke beech switch' },
+      { name:'Order of operations', f:'( ) → × ÷ → + −', note:'Basic calculator sequence me chalta hai: jo pehle daaloge wo pehle hoga' }
+    ]
+  }
+];
+
+function renderFormulas(){
+  const list = $('#flist');
+  FORMULAS.forEach(g => {
+    const card = el('section', 'fcard');
+    card.append(el('h2', '', g.group));
+    g.items.forEach(it => {
+      const row = el('div', 'frow');
+      row.dataset.q = (g.group + ' ' + it.name + ' ' + it.f + ' ' + (it.note || '')).toLowerCase();
+      row.append(el('div', 'fname', it.name));
+      row.append(el('div', 'fform', it.f));
+      if (it.note) row.append(el('div', 'fnote', it.note));
+      card.append(row);
+    });
+    list.append(card);
+  });
+  $('#fq').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.frow').forEach(r => {
+      r.hidden = !!q && r.dataset.q.indexOf(q) === -1;
+    });
+    let any = false;
+    document.querySelectorAll('.fcard').forEach(c => {
+      const has = !!c.querySelector('.frow:not([hidden])');
+      c.hidden = !has;
+      if (has) any = true;
+    });
+    $('#fempty').hidden = any;
+  });
+}
+
+/* =====================================================================
+   SCIENTIFIC CALCULATOR
+   Input is stored as tokens. A small parser evaluates them on "=".
+   ===================================================================== */
+function fnApply(name, a){
+  const rad = d => sDeg ? d * Math.PI / 180 : d;
+  const deg = r => sDeg ? r * 180 / Math.PI : r;
+  switch(name){
+    case 'sin': return Math.sin(rad(a));
+    case 'cos': return Math.cos(rad(a));
+    case 'tan': return Math.tan(rad(a));
+    case 'asin': return deg(Math.asin(a));
+    case 'acos': return deg(Math.acos(a));
+    case 'atan': return deg(Math.atan(a));
+    case 'ln': return Math.log(a);
+    case 'log': return Math.log10(a);
+    case 'sqrt': return Math.sqrt(a);
+    case 'cbrt': return Math.cbrt(a);
+    case 'exp': return Math.exp(a);
+    case 'pow10': return Math.pow(10, a);
+  }
+  return NaN;
+}
+function evalTokens(src){
+  const toks = src.slice();
+  let open = 0;
+  toks.forEach(t => { if (t.t === 'lp') open++; else if (t.t === 'rp') open--; });
+  while (open-- > 0) toks.push({ t:'rp' });
+  if (!toks.length) throw new Error('Kuch likho.');
+  let p = 0;
+  const peek = () => toks[p];
+  const isOp = (t, v) => !!t && t.t === 'op' && t.v === v;
+  const expect = type => { if (!peek() || peek().t !== type) throw new Error('Galat expression.'); p++; };
+  function parseExpr(){
+    let v = parseTerm();
+    while (isOp(peek(),'+') || isOp(peek(),'−')){
+      const o = toks[p++].v;
+      const r = parseTerm();
+      v = o === '+' ? v + r : v - r;
+    }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseUnary();
+    while (isOp(peek(),'×') || isOp(peek(),'÷')){
+      const o = toks[p++].v;
+      const r = parseUnary();
+      v = o === '×' ? v * r : v / r;
+    }
+    return v;
+  }
+  function parseUnary(){
+    if (isOp(peek(),'−')){ p++; return -parseUnary(); }
+    return parsePower();
+  }
+  function parsePower(){
+    const b = parsePostfix();
+    if (isOp(peek(),'^')){ p++; return Math.pow(b, parseUnary()); }
+    if (isOp(peek(),'rt')){ p++; const x = parseUnary(); return Math.pow(x, 1 / b); }
+    return b;
+  }
+  function parsePostfix(){
+    let v = parsePrimary();
+    while (peek() && peek().t === 'post'){
+      const s = toks[p++].v;
+      if (s === '²') v = v * v;
+      else if (s === '³') v = v * v * v;
+      else if (s === '%') v = v / 100;
+      else if (s === '⁻¹') v = 1 / v;
+      else if (s === '!'){
+        if (v < 0 || v > 170 || Math.floor(v) !== v) throw new Error('Factorial sirf 0 se 170 ke integer ka hota hai.');
+        let f = 1;
+        for (let i = 2; i <= v; i++) f *= i;
+        v = f;
+      }
+    }
+    return v;
+  }
+  function parsePrimary(){
+    const t = peek();
+    if (!t) throw new Error('Galat expression.');
+    if (t.t === 'num'){ p++; const n = Number(t.v); if (!isFinite(n)) throw new Error('Galat number.'); return n; }
+    if (t.t === 'c'){ p++; return t.v === 'π' ? Math.PI : Math.E; }
+    if (t.t === 'lp'){ p++; const v = parseExpr(); expect('rp'); return v; }
+    if (t.t === 'fn'){ p++; expect('lp'); const a = parseExpr(); expect('rp'); return fnApply(t.v, a); }
+    throw new Error('Galat expression.');
+  }
+  const val = parseExpr();
+  if (p < toks.length) throw new Error('Galat expression.');
+  if (isNaN(val)) throw new Error('Math error');
+  if (!isFinite(val)) throw new Error('Zero se divide nahi hota');
+  return val;
+}
+
+let sDeg = true;   // true = Deg, false = Rad
+let sTok = [], sRes = false, sErr = false, sErrMsg = '', sLastExpr = '';
+
+const SCI_OPSYM = { '+':'+', '−':'−', '×':'×', '÷':'÷', '^':'^', 'rt':'ʸ√' };
+const SCI_FNLABEL = { sin:'sin', cos:'cos', tan:'tan', asin:'sin⁻¹', acos:'cos⁻¹', atan:'tan⁻¹', ln:'ln', log:'log', sqrt:'√', cbrt:'∛', exp:'eˣ', pow10:'10ˣ' };
+
+const sBig = $('#sBig'), sSmall = $('#sSmall');
+
+function sLast(){ return sTok[sTok.length - 1]; }
+function sOperand(t){ return !!t && (t.t === 'num' || t.t === 'rp' || t.t === 'post' || t.t === 'c'); }
+function sCleanIfResult(){ if (sRes){ sTok = []; sRes = false; } }
+
+function exprText(tk){
+  return tk.map(t => {
+    switch (t.t){
+      case 'num': return t.v;
+      case 'op': return ' ' + SCI_OPSYM[t.v] + ' ';
+      case 'fn': return SCI_FNLABEL[t.v];
+      case 'lp': return '(';
+      case 'rp': return ')';
+      case 'c': return t.v;
+      case 'post': return t.v;
+    }
+    return '';
+  }).join('').replace(/\s+/g, ' ').trim();
+}
+function fmtRes(r){
+  if (!isFinite(r)) return 'Error';
+  const a = Math.abs(r);
+  if (a !== 0 && (a >= 1e12 || a < 1e-9)) return r.toExponential(6);
+  return String(parseFloat(r.toPrecision(12)));
+}
+function sReset(){ sTok = []; sRes = false; sErr = false; sErrMsg = ''; sLastExpr = ''; }
+
+function sDigit(d){
+  sCleanIfResult();
+  const l = sLast();
+  if (l && l.t === 'num'){
+    if (l.v.replace(/[^0-9]/g, '').length < 15){
+      l.v = l.v === '0' ? d : (l.v === '-0' ? '-' + d : l.v + d);
+    }
+  } else {
+    if (sOperand(l)) sTok.push({ t:'op', v:'×' });
+    sTok.push({ t:'num', v:d });
+  }
+}
+function sDot(){
+  sCleanIfResult();
+  const l = sLast();
+  if (l && l.t === 'num'){ if (!l.v.includes('.')) l.v += '.'; }
+  else {
+    if (sOperand(l)) sTok.push({ t:'op', v:'×' });
+    sTok.push({ t:'num', v:'0.' });
+  }
+}
+function sOp(sym){
+  const l = sLast();
+  sRes = false;
+  if (!l){ if (sym === '−') sTok.push({ t:'op', v:sym }); return; }
+  if (l.t === 'op'){ l.v = sym; return; }
+  if (l.t === 'lp'){ if (sym === '−') sTok.push({ t:'op', v:sym }); return; }
+  sTok.push({ t:'op', v:sym });
+}
+function sFn(name){
+  sCleanIfResult();
+  const l = sLast();
+  if (sOperand(l)) sTok.push({ t:'op', v:'×' });
+  sTok.push({ t:'fn', v:name });
+  sTok.push({ t:'lp' });
+}
+function sLp(){
+  sCleanIfResult();
+  const l = sLast();
+  if (sOperand(l)) sTok.push({ t:'op', v:'×' });
+  sTok.push({ t:'lp' });
+}
+function sRp(){
+  let open = 0;
+  sTok.forEach(t => { if (t.t === 'lp') open++; else if (t.t === 'rp') open--; });
+  const l = sLast();
+  if (open > 0 && l && l.t !== 'op' && l.t !== 'lp' && l.t !== 'fn') sTok.push({ t:'rp' });
+}
+function sConst(name){
+  sCleanIfResult();
+  const l = sLast();
+  if (sOperand(l)) sTok.push({ t:'op', v:'×' });
+  sTok.push({ t:'c', v:name });
+}
+function sPost(sym){
+  const l = sLast();
+  if (sOperand(l)) sTok.push({ t:'post', v:sym });
+}
+function sPm(){
+  const l = sLast();
+  if (l && l.t === 'num') l.v = l.v.charAt(0) === '-' ? l.v.slice(1) : '-' + l.v;
+}
+function sBs(){
+  if (sRes){ sReset(); return; }
+  if (!sTok.length) return;
+  const l = sLast();
+  if (l.t === 'num' && l.v.length > 1){
+    l.v = l.v.slice(0, -1);
+    if (l.v === '-') sTok.pop();
+  } else {
+    sTok.pop();
+  }
+  while (sLast() && sLast().t === 'fn') sTok.pop();
+}
+function sEq(){
+  if (!sTok.length) return;
+  try{
+    const r = evalTokens(sTok);
+    sLastExpr = exprText(sTok) + ' =';
+    sTok = [{ t:'num', v:fmtRes(r) }];
+    sRes = true;
+  }catch(e){
+    sErr = true;
+    sErrMsg = e.message;
+  }
+}
+
+function sRender(){
+  sBig.textContent = sErr ? 'Error' : (sTok.length ? exprText(sTok) : '0');
+  sSmall.textContent = sErr ? sErrMsg : sLastExpr;
+  document.querySelectorAll('#sKeys .mode').forEach(b => {
+    b.classList.toggle('on', (b.dataset.v === 'deg') === sDeg);
+  });
+}
+
+function sAct(t, v){
+  if (sErr) sReset();
+  switch (t){
+    case 'd':    sDigit(v); break;
+    case 'dot':  sDot(); break;
+    case 'op':   sOp(v); break;
+    case 'fn':   sFn(v); break;
+    case 'c':    sConst(v); break;
+    case 'lp':   sLp(); break;
+    case 'rp':   sRp(); break;
+    case 'post': sPost(v); break;
+    case 'bs':   sBs(); break;
+    case 'ac':   sReset(); break;
+    case 'pm':   sPm(); break;
+    case 'eq':   sEq(); break;
+    case 'mode': sDeg = v === 'deg'; break;
+  }
+  sRender();
+}
+
+const SCI_ROWS = [
+  [{l:'sin',t:'fn',v:'sin'}, {l:'cos',t:'fn',v:'cos'}, {l:'tan',t:'fn',v:'tan'}, {l:'Deg',t:'mode',v:'deg'}, {l:'Rad',t:'mode',v:'rad'}],
+  [{l:'sin<sup>-1</sup>',t:'fn',v:'asin'}, {l:'cos<sup>-1</sup>',t:'fn',v:'acos'}, {l:'tan<sup>-1</sup>',t:'fn',v:'atan'}, {l:'π',t:'c',v:'π'}, {l:'e',t:'c',v:'e'}],
+  [{l:'x<sup>y</sup>',t:'op',v:'^'}, {l:'x<sup>3</sup>',t:'post',v:'³'}, {l:'x<sup>2</sup>',t:'post',v:'²'}, {l:'e<sup>x</sup>',t:'fn',v:'exp'}, {l:'10<sup>x</sup>',t:'fn',v:'pow10'}],
+  [{l:'<sup>y</sup>√x',t:'op',v:'rt'}, {l:'<sup>3</sup>√x',t:'fn',v:'cbrt'}, {l:'√x',t:'fn',v:'sqrt'}, {l:'ln',t:'fn',v:'ln'}, {l:'log',t:'fn',v:'log'}],
+  [{l:'(',t:'lp'}, {l:')',t:'rp'}, {l:'1/x',t:'post',v:'⁻¹'}, {l:'%',t:'post',v:'%'}, {l:'n!',t:'post',v:'!'}],
+  [{l:'7',t:'d',v:'7'}, {l:'8',t:'d',v:'8'}, {l:'9',t:'d',v:'9'}, {l:'÷',t:'op',v:'÷'}, {l:'⌫',t:'bs'}],
+  [{l:'4',t:'d',v:'4'}, {l:'5',t:'d',v:'5'}, {l:'6',t:'d',v:'6'}, {l:'×',t:'op',v:'×'}, {l:'AC',t:'ac'}],
+  [{l:'1',t:'d',v:'1'}, {l:'2',t:'d',v:'2'}, {l:'3',t:'d',v:'3'}, {l:'−',t:'op',v:'−'}, {l:'±',t:'pm'}],
+  [{l:'0',t:'d',v:'0'}, {l:'.',t:'dot'}, {l:'+',t:'op',v:'+'}, {l:'=',t:'eq'}]
+];
+
+function sBuild(){
+  const box = $('#sKeys');
+  SCI_ROWS.forEach(row => row.forEach(k => {
+    let style;
+    if (k.t === 'op' || k.t === 'eq') style = 'op';
+    else if (k.t === 'mode') style = 'mode';
+    else if (k.t === 'd' || k.t === 'dot') style = '';
+    else style = 'fn';
+    const b = el('button', 'skey rip ' + style, k.l);
+    b.type = 'button';
+    b.dataset.t = k.t;
+    if (k.v != null) b.dataset.v = k.v;
+    box.append(b);
+  }));
+  box.addEventListener('click', e => {
+    const b = e.target.closest('.skey');
+    if (b) sAct(b.dataset.t, b.dataset.v);
+  });
+}
+
+// Keyboard for the scientific tab
+function sciKey(key){
+  const M = {
+    '0':['d','0'],'1':['d','1'],'2':['d','2'],'3':['d','3'],'4':['d','4'],
+    '5':['d','5'],'6':['d','6'],'7':['d','7'],'8':['d','8'],'9':['d','9'],
+    '.':['dot'], ',':['dot'], '+':['op','+'], '-':['op','−'], '*':['op','×'], 'x':['op','×'], '/':['op','÷'],
+    '^':['op','^'], '(':['lp'], ')':['rp'], '%':['post','%'], '!':['post','!'],
+    'Enter':['eq'], '=':['eq'], 'Backspace':['bs'], 'Escape':['ac']
+  };
+  const a = M[key];
+  if (!a) return false;
+  sAct(a[0], a[1]);
+  return true;
+}
+
+/* =====================================================================
+   START
+   ===================================================================== */
+buildGroup(ELEC, 'chipsElec', 'cardsElec');
+buildGroup(MECH, 'chipsMech', 'cardsMech');
+renderFormulas();
+sBuild();
+sRender();
+dispShow();
+
+let start = 'elec';
+try {
+  const saved = localStorage.getItem('calc-tab');
+  if (TABS.indexOf(saved) !== -1) start = saved;
+} catch(e){}
+setTab(start);
+
+})();
+</script>
+</body>
+</html>
