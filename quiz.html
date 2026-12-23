@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electrical Quiz · Nikhil Kumar Singh</title>
+<meta name="description" content="Electrical engineering MCQ quiz for ITI, Diploma and B.Tech level, in Hindi and English.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#111827;background:#f8fafc;line-height:1.55}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:1rem;padding:.75rem 1.2rem;background:#fff;border-bottom:1px solid #e5e7eb}
+.top a{color:#1e3a5f;text-decoration:none;font-weight:600;font-size:.92rem}
+.top .title{margin:0 auto;font-weight:700;color:#1e3a5f}
+.wrap{max-width:720px;margin:0 auto;padding:1.4rem 1rem 3rem}
+h1{font-size:1.5rem;margin-bottom:.3rem}
+.lead{color:#6b7280;margin-bottom:1.2rem}
+
+/* level picker */
+.lvls{display:grid;gap:12px}
+.lvl{display:flex;flex-direction:column;gap:4px;padding:1.1rem 1.2rem;background:#fff;border:1px solid #e5e7eb;border-radius:16px;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.lvl:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.08)}
+.lvl b{font-size:1.15rem;color:#1e3a5f}
+.lvl span{color:#6b7280;font-size:.92rem}
+
+/* quiz top */
+.qtop{margin-bottom:14px}
+.lvlname{font-weight:700;color:#1e3a5f;margin-bottom:6px}
+.clocks{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;color:#6b7280;margin-bottom:10px;flex-wrap:wrap}
+.clocks b{color:#111827;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#1e3a5f;border-radius:999px;transition:width .3s}
+.pcount{font-size:.85rem;color:#6b7280;margin-top:6px}
+
+/* question card */
+.qcard{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:18px;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.qno{font-size:.85rem;font-weight:700;color:#1e3a5f}
+.langbtn{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #1e3a5f;background:#fff;color:#1e3a5f;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer}
+.langbtn:active{transform:scale(.96)}
+.qtext{font-size:1.08rem;font-weight:600;margin-bottom:12px;line-height:1.5}
+.diag{background:#f1f5f9;border-radius:14px;padding:10px;margin-bottom:12px;color:#1e3a5f}
+.diag svg{width:100%;height:auto;display:block;max-height:220px}
+
+/* options */
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;font:inherit;font-size:1rem;text-align:left;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}
+.opt:active{transform:scale(.98)}
+.opt .letter{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #94a3b8;display:grid;place-items:center;font-size:.85rem;font-weight:700;color:#475569}
+.opt.correct{background:#dcfce7;border-color:#16a34a}
+.opt.correct .letter{background:#16a34a;border-color:#16a34a;color:#fff}
+.opt.wrong{background:#fee2e2;border-color:#dc2626}
+.opt.wrong .letter{background:#dc2626;border-color:#dc2626;color:#fff}
+.opt.locked{cursor:default}
+.opt.dim{opacity:.6}
+
+/* explanation */
+.expl{margin-top:14px;padding:14px 16px;border-radius:14px;background:#eff6ff;border:1px solid #bfdbfe;font-size:.95rem}
+.expl.ok{background:#f0fdf4;border-color:#86efac}
+.expl.bad{background:#fef2f2;border-color:#fca5a5}
+.expl b{display:block;margin-bottom:4px}
+
+/* nav buttons */
+.nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
+.btn{min-height:52px;border-radius:14px;font:inherit;font-weight:700;font-size:.98rem;cursor:pointer;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:#1e3a5f;color:#fff;border:1px solid #1e3a5f}
+.btn.ghost{background:#fff;color:#1e3a5f;border:1px solid #cbd5e1}
+@media(max-width:480px){.nav{grid-template-columns:1fr 1fr}.nav #skipBtn{grid-column:1/-1;order:3}}
+
+/* result */
+.score{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:20px;text-align:center;margin-bottom:14px}
+.score .big{font-size:2.4rem;font-weight:800;color:#1e3a5f}
+.score .sub{color:#6b7280}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;font-size:.9rem;margin-bottom:14px}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid #e5e7eb;text-align:left}
+.tbl th{background:#f1f5f9;color:#1e3a5f}
+.tbl td.r{font-variant-numeric:tabular-nums}
+.good{color:#16a34a;font-weight:700}
+.badr{color:#dc2626;font-weight:700}
+.wrong-list{display:grid;gap:10px;margin-bottom:14px}
+.wl{background:#fff;border:1px solid #fecaca;border-radius:14px;padding:12px 14px;font-size:.92rem}
+.wl b{display:block;margin-bottom:4px}
+.restart{width:100%}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a href="#" id="back">← Back</a>
+  <span class="title">Electrical Quiz</span>
+  <a href="index.html">Home</a>
+</header>
+
+<main class="wrap">
+
+  <!-- Level picker (shown when no ?level= is given) -->
+  <section id="picker" hidden>
+    <h1>Quiz level chuno</h1>
+    <p class="lead">Har level me 20 MCQ, har question ka timer, aur har question ke liye Hindi/English ka option.</p>
+    <div class="lvls">
+      <a class="lvl" href="quiz.html?level=iti"><b>ITI</b><span>Electrician aur basic electrical</span></a>
+      <a class="lvl" href="quiz.html?level=diploma"><b>Diploma</b><span>AC, machines, measurements</span></a>
+      <a class="lvl" href="quiz.html?level=btech"><b>B.Tech</b><span>Power systems, control, electronics</span></a>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section id="quiz" hidden>
+    <div class="qtop">
+      <div class="lvlname" id="lvlname"></div>
+      <div class="clocks">
+        <span>Is question ka time: <b id="qClock">00:00</b></span>
+        <span>Total time: <b id="tClock">00:00</b></span>
+      </div>
+      <div class="bar"><i id="pfill"></i></div>
+      <div class="pcount" id="pcount"></div>
+    </div>
+
+    <article class="qcard">
+      <div class="qhead">
+        <span class="qno" id="qno"></span>
+        <button class="langbtn" id="langBtn" type="button"></button>
+      </div>
+      <p class="qtext" id="qtext"></p>
+      <div class="diag" id="diag" hidden></div>
+      <div class="opts" id="opts"></div>
+      <div class="expl" id="expl" hidden></div>
+    </article>
+
+    <div class="nav">
+      <button class="btn ghost" id="prevBtn" type="button">← Previous</button>
+      <button class="btn ghost" id="skipBtn" type="button">Skip</button>
+      <button class="btn primary" id="nextBtn" type="button">Next →</button>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section id="result" hidden>
+    <h1 id="resTitle">Result</h1>
+    <div class="score">
+      <div class="big" id="resScore"></div>
+      <div class="sub" id="resSub"></div>
+    </div>
+    <h3 style="margin:14px 0 8px;color:#1e3a5f">Har question ka time</h3>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Result</th><th>Time</th></tr></thead>
+      <tbody id="resRows"></tbody>
+    </table>
+    <h3 style="margin:14px 0 8px;color:#1e3a5f">Galat questions (sahi jawab)</h3>
+    <div class="wrong-list" id="wrongList"></div>
+    <button class="btn primary restart" id="restartBtn" type="button">Dobara shuru karo</button>
+  </section>
+
+</main>
+
+<script>
+(function(){
+'use strict';
+
+const $ = sel => document.querySelector(sel);   // selectors like '#back'
+
+/* =====================================================================
+   DIAGRAMS (SVG, drawn in code, no image files needed)
+   ===================================================================== */
+const DIAG = {
+  ohm: '<svg viewBox="0 0 300 160"><path d="M40 40H260V120H40Z" fill="none" stroke="currentColor" stroke-width="2"/><line x1="34" y1="68" x2="34" y2="92" stroke="currentColor" stroke-width="4"/><line x1="26" y1="74" x2="26" y2="86" stroke="currentColor" stroke-width="2"/><rect x="128" y="32" width="64" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><text x="160" y="24" text-anchor="middle" font-size="13" fill="currentColor">R = 4 Ω</text><text x="6" y="84" font-size="13" fill="currentColor">V</text><text x="150" y="146" text-anchor="middle" font-size="13" fill="currentColor">Current I →</text></svg>',
+  series: '<svg viewBox="0 0 300 120"><line x1="20" y1="60" x2="280" y2="60" stroke="currentColor" stroke-width="2"/><rect x="50" y="52" width="50" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><rect x="125" y="52" width="50" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><rect x="200" y="52" width="50" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><text x="75" y="45" text-anchor="middle" font-size="12" fill="currentColor">10 Ω</text><text x="150" y="45" text-anchor="middle" font-size="12" fill="currentColor">20 Ω</text><text x="225" y="45" text-anchor="middle" font-size="12" fill="currentColor">30 Ω</text></svg>',
+  parallel: '<svg viewBox="0 0 300 160"><path d="M40 40H260M40 120H260M40 40V120M260 40V120" fill="none" stroke="currentColor" stroke-width="2"/><rect x="120" y="32" width="60" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><rect x="120" y="112" width="60" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><text x="150" y="25" text-anchor="middle" font-size="12" fill="currentColor">6 Ω</text><text x="150" y="142" text-anchor="middle" font-size="12" fill="currentColor">3 Ω</text></svg>',
+  transformer: '<svg viewBox="0 0 300 160"><line x1="130" y1="24" x2="130" y2="136" stroke="currentColor" stroke-width="3"/><line x1="150" y1="24" x2="150" y2="136" stroke="currentColor" stroke-width="3"/><rect x="60" y="44" width="40" height="72" fill="none" stroke="currentColor" stroke-width="2"/><rect x="200" y="44" width="40" height="72" fill="none" stroke="currentColor" stroke-width="2"/><text x="80" y="36" text-anchor="middle" font-size="12" fill="currentColor">Primary (N1)</text><text x="220" y="36" text-anchor="middle" font-size="12" fill="currentColor">Secondary (N2)</text><text x="140" y="152" text-anchor="middle" font-size="12" fill="currentColor">Iron core</text></svg>',
+  star: '<svg viewBox="0 0 300 160"><line x1="150" y1="80" x2="150" y2="28" stroke="currentColor" stroke-width="2"/><line x1="150" y1="80" x2="95" y2="128" stroke="currentColor" stroke-width="2"/><line x1="150" y1="80" x2="205" y2="128" stroke="currentColor" stroke-width="2"/><circle cx="150" cy="80" r="4" fill="currentColor"/><text x="150" y="20" text-anchor="middle" font-size="12" fill="currentColor">R phase</text><text x="82" y="146" text-anchor="middle" font-size="12" fill="currentColor">Y phase</text><text x="218" y="146" text-anchor="middle" font-size="12" fill="currentColor">B phase</text><text x="160" y="94" font-size="12" fill="currentColor">N</text></svg>',
+  delta: '<svg viewBox="0 0 300 160"><path d="M150 30L60 128L240 128Z" fill="none" stroke="currentColor" stroke-width="2"/><text x="150" y="22" text-anchor="middle" font-size="12" fill="currentColor">R</text><text x="44" y="144" font-size="12" fill="currentColor">Y</text><text x="250" y="144" font-size="12" fill="currentColor">B</text><text x="150" y="88" text-anchor="middle" font-size="11" fill="currentColor">Load in delta</text></svg>',
+  rc: '<svg viewBox="0 0 300 150"><line x1="20" y1="60" x2="100" y2="60" stroke="currentColor" stroke-width="2"/><rect x="100" y="52" width="60" height="16" fill="#fff" stroke="currentColor" stroke-width="2"/><line x1="160" y1="60" x2="200" y2="60" stroke="currentColor" stroke-width="2"/><line x1="200" y1="40" x2="200" y2="80" stroke="currentColor" stroke-width="3"/><line x1="212" y1="40" x2="212" y2="80" stroke="currentColor" stroke-width="3"/><line x1="212" y1="60" x2="280" y2="60" stroke="currentColor" stroke-width="2"/><line x1="20" y1="60" x2="20" y2="120" stroke="currentColor" stroke-width="2"/><line x1="20" y1="120" x2="280" y2="120" stroke="currentColor" stroke-width="2"/><line x1="280" y1="60" x2="280" y2="120" stroke="currentColor" stroke-width="2"/><text x="60" y="44" text-anchor="middle" font-size="12" fill="currentColor">R</text><text x="206" y="34" text-anchor="middle" font-size="12" fill="currentColor">C</text><text x="8" y="58" font-size="12" fill="currentColor">Vin</text><text x="282" y="54" font-size="12" fill="currentColor">Vout</text></svg>'
+};
+
+/* =====================================================================
+   QUESTIONS: 20 per level. Each has English (e) and Hindi (h) text.
+   item(question_en, question_hi, options_en, options_hi, correct_index,
+        explanation_en, explanation_hi, diagram_key)
+   If options_hi is null, English options are shown in Hindi too.
+   ===================================================================== */
+function item(qe, qh, oe, oh, a, xe, xh, d){
+  return { qe:qe, qh:qh, oe:oe, oh:oh || oe, a:a, xe:xe, xh:xh, d:d || '' };
+}
+
+const ITI = [
+  item('A 10 Ω resistor is connected across a 230 V supply. What is the current?', '10 Ω के प्रतिरोध को 230 V सप्लाई से जोड़ा गया है। धारा कितनी होगी?', ['2.3 A','23 A','230 A','0.043 A'], null, 1, 'I = V ÷ R = 230 ÷ 10 = 23 A.', 'I = V ÷ R = 230 ÷ 10 = 23 A।'),
+  item('The unit of electrical resistance is:', 'विद्युत प्रतिरोध की इकाई क्या है?', ['Ampere','Volt','Ohm','Watt'], ['एम्पियर','वोल्ट','ओम','वॉट'], 2, 'Resistance is measured in ohm (Ω).', 'प्रतिरोध को ओम (Ω) में मापा जाता है।'),
+  item('Resistors 10 Ω, 20 Ω and 30 Ω are connected in series. Total resistance is:', 'तीन प्रतिरोध 10 Ω, 20 Ω और 30 Ω श्रेणी (series) में जुड़े हैं। कुल प्रतिरोध है:', ['11.1 Ω','20 Ω','60 Ω','6 Ω'], null, 2, 'In series, R = R1 + R2 + R3 = 60 Ω.', 'श्रेणी में R = R1 + R2 + R3 = 60 Ω।', 'series'),
+  item('Resistors 6 Ω and 3 Ω are connected in parallel. Equivalent resistance is:', '6 Ω और 3 Ω के दो प्रतिरोध समानांतर (parallel) में हैं। तुल्य प्रतिरोध है:', ['9 Ω','2 Ω','0.5 Ω','18 Ω'], null, 1, '1/R = 1/6 + 1/3 = 1/2, so R = 2 Ω.', '1/R = 1/6 + 1/3 = 1/2, इसलिए R = 2 Ω।', 'parallel'),
+  item('Which device protects a circuit from overcurrent by melting?', 'कौन-सा उपकरण ओवरकरंट होने पर पिघलकर सर्किट की रक्षा करता है?', ['Fuse','Switch','Earth wire','Voltmeter'], ['फ्यूज','स्विच','अर्थ तार','वोल्टमीटर'], 0, 'A fuse has a thin wire that melts when current is too high.', 'फ्यूज में एक पतला तार होता है जो अधिक धारा से पिघल जाता है।'),
+  item('In Indian wiring colour code, the earth wire is usually:', 'भारतीय वायरिंग कलर कोड में अर्थ (earth) तार आम तौर पर किस रंग का होता है?', ['Red','Black','Green','White'], ['लाल','काला','हरा','सफ़ेद'], 2, 'Earth = green, phase (live) = red, neutral = black.', 'अर्थ = हरा, फेज (लाइव) = लाल, न्यूट्रल = काला।'),
+  item('In Indian standard wiring, the live (phase) wire colour is:', 'भारतीय मानक वायरिंग में लाइव (फेज) तार का रंग होता है:', ['Black','Red','Green','Blue'], ['काला','लाल','हरा','नीला'], 1, 'Red is used for the phase (live) conductor.', 'फेज (लाइव) तार के लिए लाल रंग इस्तेमाल होता है।'),
+  item('The neutral wire colour (Indian standard) is usually:', 'भारतीय मानक में न्यूट्रल तार का रंग आम तौर पर होता है:', ['Black','Yellow','Brown','Grey'], ['काला','पीला','भूरा','स्लेटी'], 0, 'Neutral is black.', 'न्यूट्रल तार काला होता है।'),
+  item('A 12 V battery is connected to a 4 Ω resistor. The current is:', '12 V बैटरी को 4 Ω प्रतिरोध से जोड़ा गया है। धारा है:', ['3 A','48 A','0.33 A','8 A'], null, 0, 'I = V ÷ R = 12 ÷ 4 = 3 A.', 'I = V ÷ R = 12 ÷ 4 = 3 A।', 'ohm'),
+  item('A 100 W bulb runs for 5 hours. Energy used is:', '100 W का बल्ब 5 घंटे चलता है। खपत ऊर्जा है:', ['500 Wh (0.5 kWh)','20 Wh','100 kWh','5 kWh'], null, 0, 'Energy = 100 W × 5 h = 500 Wh = 0.5 kWh.', 'ऊर्जा = 100 W × 5 h = 500 Wh = 0.5 kWh।'),
+  item('One unit of electricity on the bill equals:', 'बिजली बिल की 1 यूनिट बराबर है:', ['1 watt-hour','1 kilowatt-hour','1 kilowatt','1 joule'], ['1 वाट-घंटा','1 किलोवाट-घंटा','1 किलोवाट','1 जूल'], 1, '1 unit = 1 kWh.', '1 यूनिट = 1 kWh।'),
+  item('The main purpose of earthing is to:', 'अर्थिंग (earthing) का मुख्य उद्देश्य है:', ['Increase voltage','Protect from electric shock','Save energy','Increase current'], ['वोल्टेज बढ़ाना','बिजली के झटके से बचाव','ऊर्जा बचाना','धारा बढ़ाना'], 1, 'Earthing gives a low-resistance path for fault current.', 'अर्थिंग फॉल्ट करंट को ज़मीन तक कम प्रतिरोध वाला रास्ता देती है।'),
+  item('Which of these is the best conductor?', 'इनमें सबसे अच्छा चालक (conductor) कौन-सा है?', ['Rubber','Wood','Copper','Glass'], ['रबर','लकड़ी','तांबा','काँच'], 2, 'Copper has low resistivity.', 'तांबे की प्रतिरोधकता कम होती है।'),
+  item('A transformer works on which principle?', 'ट्रांसफॉर्मर किस सिद्धांत पर काम करता है?', ['Self induction','Mutual induction','Electrolysis','Thermal effect'], ['स्वप्रेरण','अन्योन्य प्रेरण','विद्युत-अपघटन','ऊष्मीय प्रभाव'], 1, 'A transformer uses mutual induction between two coils.', 'ट्रांसफॉर्मर दो कॉइल के बीच अन्योन्य प्रेरण से काम करता है।'),
+  item('In a step-down transformer, the secondary voltage is:', 'स्टेप-डाउन ट्रांसफॉर्मर में सेकेंडरी वोल्टेज होता है:', ['Higher than primary','Lower than primary','Always equal','Zero'], ['प्राइमरी से अधिक','प्राइमरी से कम','हमेशा बराबर','शून्य'], 1, 'Step-down means the output voltage is less than the input.', 'स्टेप-डाउन में आउटपुट वोल्टेज इनपुट से कम होता है।', 'transformer'),
+  item('The nominal voltage of one lead-acid cell is:', 'एक लेड-एसिड सेल का नॉमिनल वोल्टेज है:', ['1.5 V','2 V','12 V','9 V'], null, 1, 'Each lead-acid cell gives about 2 V.', 'प्रति लेड-एसिड सेल लगभग 2 V देता है।'),
+  item('The main advantage of an MCB over a fuse is:', 'फ्यूज की तुलना में MCB का मुख्य फायदा है:', ['It can be reset and used again','It is cheaper','It has no contacts','It uses copper wire'], ['इसे रीसेट करके दोबारा चला सकते हैं','यह सस्ता है','इसमें कॉन्टैक्ट नहीं होते','इसमें तांबे का तार होता है'], 0, 'An MCB trips and can be switched on again; a fuse must be replaced.', 'MCB ट्रिप होकर फिर चालू हो सकता है, फ्यूज को बदलना पड़ता है।'),
+  item('The standard supply frequency in India is:', 'भारत में मानक सप्लाई आवृत्ति (frequency) है:', ['50 Hz','60 Hz','100 Hz','25 Hz'], null, 0, 'India uses 50 Hz.', 'भारत में 50 Hz।'),
+  item('The line voltage of a 3-phase LT supply in India is:', 'भारत में 3-फेज LT सप्लाई का लाइन वोल्टेज है:', ['230 V','415 V','11 kV','440 V'], ['230 V','415 V','11 kV','440 V'], 1, 'LT 3-phase line voltage is 415 V.', 'LT 3-फेज लाइन वोल्टेज 415 V होता है।'),
+  item('In a star connection, line voltage is ___ times the phase voltage.', 'स्टार कनेक्शन में लाइन वोल्टेज, फेज वोल्टेज का ___ गुना होता है।', ['1','√3','2','1/√3'], null, 1, 'VL = √3 × VPH in star connection.', 'स्टार कनेक्शन में VL = √3 × VPH।', 'star')
+];
+
+const DIPLOMA = [
+  item('Power factor of a purely resistive load is:', 'केवल प्रतिरोधी (resistive) लोड का पावर फैक्टर है:', ['0','0.5','1','0.8 lagging'], ['0','0.5','1','0.8 लैगिंग'], 2, 'For pure resistance, φ = 0°, so cos φ = 1.', 'शुद्ध प्रतिरोध में φ = 0°, इसलिए cos φ = 1।'),
+  item('A lagging power factor is caused by:', 'लैगिंग पावर फैक्टर किस कारण होता है?', ['Capacitive load','Inductive load','Resistive load','Unity load'], ['कैपेसिटिव लोड','इंडक्टिव लोड','रेजिस्टिव लोड','यूनिटी लोड'], 1, 'Inductive loads (motors) make current lag the voltage.', 'इंडक्टिव लोड (मोटर) में धारा वोल्टेज से पीछे रहती है।'),
+  item('The real power formula for a balanced 3-phase load is:', 'संतुलित 3-फेज लोड की वास्तविक शक्ति (real power) का सूत्र है:', ['P = V × I','P = √3 × VL × IL × cos φ','P = VL × IL','P = 3 × V × I × sin φ'], null, 1, 'P = √3 VL IL cos φ for balanced 3-phase.', 'संतुलित 3-फेज के लिए P = √3 VL IL cos φ।'),
+  item('Synchronous speed of a 4-pole motor on 50 Hz is:', '50 Hz पर 4-पोल मोटर की सिंक्रोनस गति है:', ['3000 rpm','1500 rpm','750 rpm','1000 rpm'], null, 1, 'Ns = 120 f ÷ P = 120 × 50 ÷ 4 = 1500 rpm.', 'Ns = 120 f ÷ P = 120 × 50 ÷ 4 = 1500 rpm।'),
+  item('The slip of an induction motor is defined as:', 'इंडक्शन मोटर का स्लिप (slip) है:', ['(Ns − Nr) ÷ Ns','Nr ÷ Ns','Ns ÷ Nr','(Nr − Ns) × 100'], null, 0, 's = (Ns − Nr) ÷ Ns, usually written in % too.', 's = (Ns − Nr) ÷ Ns, आम तौर पर % में भी लिखा जाता है।'),
+  item('A star-delta starter is mainly used to:', 'स्टार-डेल्टा स्टार्टर मुख्य रूप से किसलिए इस्तेमाल होता है?', ['Increase starting current','Reduce starting current','Increase speed','Change frequency'], ['स्टार्टिंग करंट बढ़ाना','स्टार्टिंग करंट घटाना','गति बढ़ाना','आवृत्ति बदलना'], 1, 'Starting in star reduces the voltage on each winding, so the current is lower.', 'स्टार में शुरू करने से हर वाइंडिंग पर वोल्टेज घटता है और करंट भी घटता है।'),
+  item('A transformer has maximum efficiency when:', 'ट्रांसफॉर्मर की दक्षता अधिकतम कब होती है?', ['Copper loss = iron loss','Copper loss = 0','Iron loss = 0','Load is zero'], ['कॉपर लॉस = आयरन लॉस','कॉपर लॉस = 0','आयरन लॉस = 0','लोड शून्य'], 0, 'Maximum efficiency occurs when variable and constant losses are equal.', 'अधिकतम दक्षता तब होती है जब परिवर्तनशील और स्थिर हानियाँ बराबर हों।'),
+  item('Voltage regulation of a transformer measures:', 'ट्रांसफॉर्मर का वोल्टेज रेगुलेशन मापता है:', ['Change in secondary voltage from no load to full load','Frequency change','Turns ratio','Core size'], ['नो-लोड से फुल-लोड तक सेकेंडरी वोल्टेज में बदलाव','आवृत्ति में बदलाव','टर्न्स अनुपात','कोर का आकार'], 0, 'Regulation = (V_NL − V_FL) ÷ V_FL × 100 %.', 'रेगुलेशन = (V_NL − V_FL) ÷ V_FL × 100 %।'),
+  item('In a balanced delta connection, line current is:', 'संतुलित डेल्टा कनेक्शन में लाइन करंट होता है:', ['Equal to phase current','√3 times phase current','1/√3 times phase current','Zero'], ['फेज करंट के बराबर','फेज करंट का √3 गुना','फेज करंट का 1/√3 गुना','शून्य'], 1, 'In delta, IL = √3 × Iph.', 'डेल्टा में IL = √3 × Iph।', 'delta'),
+  item('A capacitor bank is connected with motors mainly to:', 'मोटरों के साथ कैपेसिटर बैंक मुख्य रूप से क्यों जोड़ा जाता है?', ['Improve power factor','Increase speed','Reduce voltage','Reduce frequency'], ['पावर फैक्टर सुधारने के लिए','गति बढ़ाने के लिए','वोल्टेज घटाने के लिए','आवृत्ति घटाने के लिए'], 0, 'Capacitors supply reactive power locally.', 'कैपेसिटर स्थानीय स्तर पर रिएक्टिव पावर देते हैं।'),
+  item('Full load current of a 3-phase motor (P in watts, V, pf, η) is:', '3-फेज मोटर की फुल लोड धारा (P वाट में, V, pf, η) का सूत्र है:', ['I = P ÷ (√3 × V × pf × η)','I = P ÷ (V × pf × η)','I = P × V','I = √3 × P ÷ V'], null, 0, 'Use P in watts and η as a fraction (0.9 for 90%).', 'P को वाट में और η को भिन्न में लें (90% के लिए 0.9)।'),
+  item('In a balanced star connection, neutral current is:', 'संतुलित लोड वाले स्टार कनेक्शन में न्यूट्रल करंट होता है:', ['Maximum','Zero','Equal to line current','Double'], ['अधिकतम','शून्य','लाइन करंट के बराबर','दोगुना'], 1, 'Balanced phasors add up to zero.', 'संतुलित फेज़र्स का योग शून्य होता है।', 'star'),
+  item('A series RLC circuit is in resonance when:', 'श्रेणी (series) RLC सर्किट रेज़ोनेंस में कब होता है?', ['XL = XC','XL = 0','Only R = 0','XC = 2XL'], ['XL = XC','XL = 0','केवल R = 0','XC = 2XL'], 0, 'At resonance the inductive and capacitive reactances cancel each other.', 'रेज़ोनेंस पर इंडक्टिव और कैपेसिटिव रिएक्टेंस एक-दूसरे को काट देते हैं।'),
+  item('When temperature rises, the resistance of a copper conductor:', 'तापमान बढ़ने पर तांबे के चालक का प्रतिरोध:', ['Increases','Decreases','Stays the same','Becomes zero'], ['बढ़ता है','घटता है','वैसा ही रहता है','शून्य हो जाता है'], 0, 'Copper has a positive temperature coefficient.', 'तांबे का तापमान गुणांक धनात्मक होता है।'),
+  item('The two-wattmeter method measures:', 'टू-वाटमीटर विधि से मापा जाता है:', ['Reactive power only','Total real power in 3-phase','Frequency','Power factor only'], ['केवल रिएक्टिव पावर','3-फेज में कुल वास्तविक शक्ति','आवृत्ति','केवल पावर फैक्टर'], 1, 'The sum of the two wattmeter readings gives total real power.', 'दोनों वाटमीटर रीडिंग का योग कुल वास्तविक शक्ति देता है।'),
+  item('A megger is used to measure:', 'मेगर (megger) से क्या मापा जाता है?', ['Insulation resistance','Earth voltage','Power factor','Current in amperes'], ['इंसुलेशन प्रतिरोध','अर्थ वोल्टेज','पावर फैक्टर','एम्पियर में धारा'], 0, 'A megger measures very high resistance such as insulation.', 'मेगर बहुत अधिक प्रतिरोध, जैसे इंसुलेशन, को मापता है।'),
+  item('The EMF equation of a transformer uses:', 'ट्रांसफॉर्मर के EMF समीकरण में प्रयोग होता है:', ['Frequency and number of turns','Colour of the wire','Length of the wire','Room temperature'], ['आवृत्ति और टर्न्स की संख्या','तार का रंग','तार की लंबाई','कमरे का तापमान'], 0, 'E = 4.44 × f × N × Φm (for a transformer winding).', 'E = 4.44 × f × N × Φm (ट्रांसफॉर्मर वाइंडिंग के लिए)।'),
+  item('At slip s, the rotor frequency of an induction motor is:', 'स्लिप s पर इंडक्शन मोटर की रोटर आवृत्ति है:', ['s × f','f ÷ s','f','s ÷ f'], null, 0, 'Rotor frequency fr = s × fs.', 'रोटर आवृत्ति fr = s × fs।'),
+  item('A bridge rectifier uses how many diodes?', 'ब्रिज रेक्टिफायर में कितने डायोड लगते हैं?', ['1','2','4','6'], null, 2, 'A full-wave bridge uses four diodes.', 'फुल-वेव ब्रिज में चार डायोड लगते हैं।'),
+  item('A fuse rating should be chosen:', 'फ्यूज रेटिंग कैसे चुनी जानी चाहिए?', ['Slightly above the full load current','Far above the cable rating','As low as possible','Equal to zero'], ['फुल लोड करंट से थोड़ा ऊपर','केबल रेटिंग से बहुत ऊपर','जितनी हो सके कम','शून्य के बराबर'], 0, 'The fuse protects the cable, so it is rated just above the load current.', 'फ्यूज केबल की रक्षा करता है, इसलिए उसकी रेटिंग लोड करंट से थोड़ा ऊपर रखी जाती है।')
+];
+
+const BTECH = [
+  item('Per-unit value = actual value ÷ :', 'Per-unit मान = वास्तविक मान ÷ :', ['Base value','Average value','Peak value','RMS value'], ['बेस मान','औसत मान','पीक मान','RMS मान'], 0, 'Per-unit normalises quantities by a chosen base value.', 'Per-unit मात्राओं को एक चुने हुए बेस मान से सामान्य करता है।'),
+  item('A balanced set in symmetrical components consists of:', 'सिमेट्रिकल कंपोनेंट्स में संतुलित सेट में होते हैं:', ['Positive, negative and zero sequence','Only positive sequence','Only zero sequence','Only negative sequence'], ['पॉजिटिव, नेगेटिव और ज़ीरो सीक्वेंस','केवल पॉजिटिव सीक्वेंस','केवल ज़ीरो सीक्वेंस','केवल नेगेटिव सीक्वेंस'], 0, 'An unbalanced set is resolved into three sequence components.', 'असंतुलित फेज़र्स को तीन सीक्वेंस कंपोनेंट्स में बांटा जाता है।'),
+  item('In a lossless line, power transfer is maximum at a power angle δ of:', 'लॉसलेस लाइन में पावर ट्रांसफर अधिकतम किस पावर एंगल δ पर होता है?', ['90°','0°','45°','180°'], null, 0, 'P = (E·V / X) sin δ is maximum at δ = 90°.', 'P = (E·V / X) sin δ, δ = 90° पर अधिकतम होता है।'),
+  item('Nodal analysis is based on:', 'नोडल एनालिसिस किस नियम पर आधारित है?', ['KCL','KVL only','Ohm’s law only','Thevenin theorem'], ['KCL (केसीएल)','केवल KVL','केवल ओम का नियम','थेवेनिन प्रमेय'], 0, 'The sum of currents at each node is zero (KCL).', 'हर नोड पर धाराओं का योग शून्य होता है (KCL)।'),
+  item('The superposition theorem applies to:', 'सुपरपोज़िशन प्रमेय किस पर लागू होता है?', ['Linear networks','Only non-linear networks','Only DC networks','Only ideal transformers'], ['लीनियर नेटवर्क','केवल नॉन-लीनियर नेटवर्क','केवल DC नेटवर्क','केवल आदर्श ट्रांसफॉर्मर'], 0, 'Superposition works for linear, bilateral networks.', 'सुपरपोज़िशन लीनियर नेटवर्क के लिए लागू होता है।'),
+  item('The Thevenin voltage equals:', 'थेवेनिन वोल्टेज बराबर होता है:', ['Open-circuit voltage across the terminals','Short-circuit current','Load voltage','Zero'], ['टर्मिनल पर ओपन-सर्किट वोल्टेज','शॉर्ट-सर्किट धारा','लोड वोल्टेज','शून्य'], 0, 'Vth is the open-circuit voltage at the port.', 'Vth पोर्ट पर ओपन-सर्किट वोल्टेज होता है।'),
+  item('The Routh-Hurwitz criterion is used to check:', 'Routh-Hurwitz criterion किसकी जांच के लिए है?', ['Stability of a system','Frequency response','Transformer losses','Load flow'], ['सिस्टम की स्थिरता (stability)','फ्रीक्वेंसी रिस्पॉन्स','ट्रांसफॉर्मर लॉस','लोड फ्लो'], 0, 'It checks the characteristic polynomial roots for stability.', 'यह कैरेक्टरिस्टिक पॉलिनोमियल के रूट्स से स्थिरता जांचता है।'),
+  item('The Laplace transform of a unit step is:', 'यूनिट स्टेप का लाप्लास ट्रांसफॉर्म है:', ['1/s','s','1/s²','1'], null, 0, 'L{u(t)} = 1/s.', 'L{u(t)} = 1/s।'),
+  item('The input impedance of an ideal op-amp is:', 'आदर्श op-amp की इनपुट इम्पीडेंस होती है:', ['Zero','Infinite','1 kΩ','50 Ω'], ['शून्य','अनंत','1 kΩ','50 Ω'], 1, 'An ideal op-amp draws no input current.', 'आदर्श op-amp कोई इनपुट करंट नहीं लेता।'),
+  item('A thyristor (SCR) is turned off by:', 'थाइरिस्टर (SCR) बंद (turn-off) कैसे होता है?', ['Reducing current below the holding current','Increasing gate voltage','Adding more gate pulses','Raising anode voltage'], ['करंट को होल्डिंग करंट से नीचे लाकर','गेट वोल्टेज बढ़ाकर','ज़्यादा गेट पल्स जोड़कर','एनोड वोल्टेज बढ़ाकर'], 0, 'When current falls below the holding current, the SCR turns off.', 'होल्डिंग करंट से नीचे धारा होने पर SCR बंद हो जाता है।'),
+  item('In a star connection, the third harmonic current flows through:', 'स्टार कनेक्शन में थर्ड हार्मोनिक करंट कहां से बहता है?', ['The neutral conductor','Line only','Delta winding only','Ground only'], ['न्यूट्रल कंडक्टर में','केवल लाइन में','केवल डेल्टा वाइंडिंग में','केवल ग्राउंड में'], 0, 'Triplen harmonics add in phase and return through the neutral.', 'ट्रिपलेन हार्मोनिक्स एक ही फेज़ में जुड़कर न्यूट्रल से लौटते हैं।', 'star'),
+  item('The Newton-Raphson method is used in:', 'न्यूटन-रैफसन विधि किसमें इस्तेमाल होती है?', ['Load flow analysis','Ohm’s law','Fuse rating','Earthing design'], ['लोड फ्लो एनालिसिस','ओम का नियम','फ्यूज रेटिंग','अर्थिंग डिज़ाइन'], 0, 'It solves the nonlinear power flow equations iteratively.', 'यह नॉन-लीनियर पावर फ्लो समीकरणों को बार-बार हल करता है।'),
+  item('For long lines, the main advantage of HVDC over HVAC is:', 'लंबी लाइनों के लिए HVAC की तुलना में HVDC का मुख्य फायदा है:', ['No charging current loss on the line','Uses a lower voltage','No converters needed','Only for short distance'], ['लाइन पर चार्जिंग करंट का नुकसान नहीं','कम वोल्टेज इस्तेमाल होता है','कन्वर्टर की ज़रूरत नहीं','केवल छोटी दूरी के लिए'], 0, 'DC lines avoid the capacitive charging current of AC lines.', 'DC लाइन में AC लाइन जैसा कैपेसिटिव चार्जिंग करंट नहीं होता।'),
+  item('A Bode plot is used for:', 'बोड प्लॉट किसलिए इस्तेमाल होता है?', ['Frequency response','Transformer design','Thermal analysis','Load shedding'], ['फ्रीक्वेंसी रिस्पॉन्स','ट्रांसफॉर्मर डिज़ाइन','थर्मल एनालिसिस','लोड शेडिंग'], 0, 'It plots gain and phase against frequency.', 'यह गेन और फेज़ को फ्रीक्वेंसी के सापेक्ष दिखाता है।'),
+  item('A low-pass RC filter passes:', 'RC लो-पास फिल्टर किसे पास करता है?', ['Low frequencies','High frequencies only','DC only','No frequency'], ['कम आवृत्ति','केवल उच्च आवृत्ति','केवल DC','कोई आवृत्ति नहीं'], 0, 'The capacitor shunts high frequencies away from the output.', 'कैपेसिटर उच्च आवृत्ति को आउटपुट से दूर ज़मीन की ओर ले जाता है।', 'rc'),
+  item('The stator field of a synchronous machine rotates at:', 'सिंक्रोनस मशीन का स्टेटर फ़ील्ड किस गति से घूमता है?', ['Synchronous speed','Zero speed','Rotor speed','Random speed'], ['सिंक्रोनस गति','शून्य गति','रोटर की गति','अनियमित गति'], 0, 'The rotating field runs at synchronous speed.', 'घूमता फ़ील्ड सिंक्रोनस गति से घूमता है।'),
+  item('Short-circuit MVA equals:', 'शॉर्ट-सर्किट MVA बराबर है:', ['Base MVA ÷ per-unit impedance','Base MVA × per-unit impedance','V × I only','Zero'], ['बेस MVA ÷ पर-यूनिट इम्पीडेंस','बेस MVA × पर-यूनिट इम्पीडेंस','केवल V × I','शून्य'], 0, 'MVA_sc = MVA_base ÷ Z_pu.', 'MVA_sc = MVA_base ÷ Z_pu।'),
+  item('Corona loss increases with:', 'कोरोना लॉस किसके साथ बढ़ता है?', ['Higher voltage and altitude','Lower voltage','Low humidity only','Shorter line'], ['अधिक वोल्टेज और ऊंचाई','कम वोल्टेज','केवल कम नमी','छोटी लाइन'], 0, 'Corona starts when the electric field exceeds the breakdown level of air.', 'कोरोना तब होता है जब विद्युत क्षेत्र हवा की सीमा से अधिक हो जाए।'),
+  item('The aim of economic dispatch is to:', 'इकोनॉमिक डिस्पैच का उद्देश्य है:', ['Minimise generation cost','Maximise frequency','Increase losses','Remove generators'], ['उत्पादन लागत कम करना','आवृत्ति बढ़ाना','लॉस बढ़ाना','जनरेटर हटाना'], 0, 'Load is shared among units to keep the total cost lowest.', 'कुल लागत सबसे कम रखने के लिए लोड यूनिट्स में बांटा जाता है।'),
+  item('In a delta-connected load, the phase voltage equals:', 'डेल्टा से जुड़े लोड का फेज वोल्टेज बराबर होता है:', ['Line voltage','Line voltage ÷ √3','Line voltage × √3','Zero'], ['लाइन वोल्टेज','लाइन वोल्टेज ÷ √3','लाइन वोल्टेज × √3','शून्य'], 0, 'In delta, the phase voltage equals the line voltage.', 'डेल्टा में फेज वोल्टेज लाइन वोल्टेज के बराबर होता है।', 'delta')
+];
+
+const LEVELS = {
+  iti:     { name:'ITI',     items:ITI },
+  diploma: { name:'Diploma', items:DIPLOMA },
+  btech:   { name:'B.Tech',  items:BTECH }
+};
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+function fmtT(ms){
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const pad = n => (n < 10 ? '0' : '') + n;
+  return pad(m) + ':' + pad(s % 60);
+}
+const LETTERS = ['A','B','C','D'];
+
+/* =====================================================================
+   PICKER OR QUIZ
+   ===================================================================== */
+$('#back').addEventListener('click', e => {
+  e.preventDefault();
+  if (history.length > 1) history.back(); else location.href = 'index.html';
+});
+
+const level = new URLSearchParams(location.search).get('level');
+if (!LEVELS[level]){
+  $('#picker').hidden = false;
+} else {
+  startQuiz(LEVELS[level]);
+}
+
+function startQuiz(L){
+  const Q = L.items;
+  const N = Q.length;
+  $('#quiz').hidden = false;
+  $('#lvlname').textContent = L.name + ' level · ' + N + ' questions';
+  document.title = L.name + ' Quiz · Electrical';
+
+  let cur = 0;
+  let ans = new Array(N).fill(null);     // null | 'skip' | { sel, ok }
+  let times = new Array(N).fill(0);      // ms spent on each question
+  let langs = new Array(N).fill('en');   // 'en' | 'hi' per question
+  let activeStart = null;
+  let totalStart = null;
+  let finished = false;
+  let totalFinal = 0;
+  let tickTimer = null;
+
+  function leave(){
+    if (activeStart !== null){
+      times[cur] += Date.now() - activeStart;
+      activeStart = null;
+    }
+  }
+  function enter(i){
+    leave();
+    cur = i;
+    activeStart = Date.now();
+    if (totalStart === null) totalStart = Date.now();
+    renderQ();
+  }
+  function qElapsed(i){
+    return times[i] + (activeStart !== null && i === cur ? Date.now() - activeStart : 0);
+  }
+  function updateClocks(){
+    if (finished) return;
+    $('#qClock').textContent = fmtT(qElapsed(cur));
+    $('#tClock').textContent = fmtT(totalStart === null ? 0 : Date.now() - totalStart);
+  }
+
+  function renderQ(){
+    const q = Q[cur];
+    const lang = langs[cur];
+    const isHi = lang === 'hi';
+    const a = ans[cur];
+    const answered = a && a !== 'skip';
+
+    $('#pfill').style.width = ((cur + 1) / N * 100) + '%';
+    const doneCount = ans.filter(x => x !== null && x !== 'skip').length;
+    $('#pcount').textContent = 'Question ' + (cur + 1) + ' / ' + N + ' · Answered: ' + doneCount;
+
+    $('#qno').textContent = 'Q' + (cur + 1);
+    $('#langBtn').textContent = isHi ? 'View in English' : 'हिन्दी में देखें';
+    $('#qtext').textContent = isHi ? q.qh : q.qe;
+
+    const dg = $('#diag');
+    if (q.d){ dg.innerHTML = DIAG[q.d]; dg.hidden = false; }
+    else { dg.innerHTML = ''; dg.hidden = true; }
+
+    const opts = isHi ? q.oh : q.oe;
+    const box = $('#opts');
+    box.innerHTML = '';
+    opts.forEach((text, k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt';
+      const l = document.createElement('span');
+      l.className = 'letter';
+      l.textContent = LETTERS[k];
+      const t = document.createElement('span');
+      t.textContent = text;
+      b.append(l, t);
+      if (answered){
+        b.classList.add('locked');
+        if (k === q.a) b.classList.add('correct');
+        else if (k === a.sel) b.classList.add('wrong');
+        else b.classList.add('dim');
+      }
+      b.addEventListener('click', () => choose(k));
+      box.append(b);
+    });
+
+    const ex = $('#expl');
+    if (answered){
+      const explText = isHi ? q.xh : q.xe;
+      ex.className = 'expl ' + (a.ok ? 'ok' : 'bad');
+      ex.innerHTML = '';
+      const head = document.createElement('b');
+      head.textContent = a.ok ? (isHi ? '✓ सही जवाब!' : '✓ Correct!')
+                              : (isHi ? '✗ गलत जवाब। सही जवाब ऊपर हरे रंग में है।' : '✗ Wrong. The correct answer is highlighted in green.');
+      const body = document.createElement('div');
+      body.textContent = explText;
+      ex.append(head, body);
+      ex.hidden = false;
+    } else {
+      ex.hidden = true;
+    }
+
+    $('#prevBtn').disabled = cur === 0;
+    $('#skipBtn').hidden = !!answered;
+    $('#nextBtn').textContent = cur === N - 1 ? (isHi ? 'Result देखो' : 'Finish') : 'Next →';
+    updateClocks();
+  }
+
+  function choose(k){
+    const a = ans[cur];
+    if (a && a !== 'skip') return;          // already answered: locked
+    ans[cur] = { sel:k, ok: k === Q[cur].a };
+    renderQ();
+  }
+
+  function next(){
+    if (cur === N - 1) finish();
+    else enter(cur + 1);
+  }
+
+  function finish(){
+    leave();
+    finished = true;
+    totalFinal = totalStart === null ? 0 : Date.now() - totalStart;
+    clearInterval(tickTimer);
+    showResult();
+  }
+
+  function showResult(){
+    $('#quiz').hidden = true;
+    $('#result').hidden = false;
+    const ok = ans.filter(a => a && a !== 'skip' && a.ok).length;
+    const bad = ans.filter(a => a && a !== 'skip' && !a.ok).length;
+    const skipped = ans.filter(a => a === 'skip' || a === null).length;
+    const pct = Math.round(ok / N * 100);
+    $('#resTitle').textContent = L.name + ' Quiz: Result';
+    $('#resScore').textContent = ok + ' / ' + N + '  (' + pct + '%)';
+    $('#resSub').textContent = 'Sahi: ' + ok + ' · Galat: ' + bad + ' · Skipped/Baki: ' + skipped + ' · Total time: ' + fmtT(totalFinal);
+
+    const rows = $('#resRows');
+    rows.innerHTML = '';
+    ans.forEach((a, i) => {
+      const tr = document.createElement('tr');
+      let res, cls = '';
+      if (!a || a === 'skip'){ res = 'Skipped'; }
+      else if (a.ok){ res = '✓ Sahi'; cls = 'good'; }
+      else { res = '✗ Galat'; cls = 'badr'; }
+      tr.innerHTML = '<td>' + (i + 1) + '</td><td class="' + cls + '">' + res + '</td><td class="r">' + fmtT(times[i]) + '</td>';
+      rows.append(tr);
+    });
+
+    const wl = $('#wrongList');
+    wl.innerHTML = '';
+    const wrongIdx = ans.map((a, i) => (a && a !== 'skip' && !a.ok) ? i : -1).filter(i => i >= 0);
+    if (!wrongIdx.length){
+      const p = document.createElement('p');
+      p.textContent = 'Koi galat jawab nahi. Shabash!';
+      wl.append(p);
+    }
+    wrongIdx.forEach(i => {
+      const q = Q[i];
+      const isHi = langs[i] === 'hi';
+      const d = document.createElement('div');
+      d.className = 'wl';
+      const qt = document.createElement('b');
+      qt.textContent = (i + 1) + '. ' + (isHi ? q.qh : q.qe);
+      const correct = document.createElement('div');
+      correct.innerHTML = '<strong>' + (isHi ? 'सही जवाब: ' : 'Correct: ') + '</strong>';
+      const ct = document.createElement('span');
+      ct.textContent = LETTERS[q.a] + ') ' + (isHi ? q.oh[q.a] : q.oe[q.a]);
+      correct.append(ct);
+      const ex = document.createElement('div');
+      ex.style.marginTop = '4px';
+      ex.style.color = '#475569';
+      ex.textContent = isHi ? q.xh : q.xe;
+      d.append(qt, correct, ex);
+      wl.append(d);
+    });
+  }
+
+  $('#langBtn').addEventListener('click', () => {
+    langs[cur] = langs[cur] === 'en' ? 'hi' : 'en';
+    renderQ();
+  });
+  $('#prevBtn').addEventListener('click', () => { if (cur > 0) enter(cur - 1); });
+  $('#skipBtn').addEventListener('click', () => {
+    if (ans[cur] && ans[cur] !== 'skip') return;
+    ans[cur] = 'skip';
+    next();
+  });
+  $('#nextBtn').addEventListener('click', next);
+  $('#restartBtn').addEventListener('click', () => location.reload());
+
+  document.addEventListener('keydown', e => {
+    if (finished) return;
+    if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowLeft' && cur > 0) enter(cur - 1);
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4 && !(ans[cur] && ans[cur] !== 'skip')) choose(n - 1);
+  });
+
+  tickTimer = setInterval(updateClocks, 500);
+  enter(0);
+}
+
+})();
+</script>
+</body>
+</html>

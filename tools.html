@@ -56,6 +56,8 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}
 .chip{padding:.6rem .9rem;border-radius:10px;border:1px solid var(--line);background:#0e1420;color:var(--text);font-weight:600}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#fname{width:100%;margin-top:.3rem;padding:.55rem .6rem;background:#0e1420;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+.fnamebox{margin-top:.6rem}
 </style>
 </head>
 <body>
@@ -209,6 +211,11 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
         <p class="hint">Print ke liye SVG lo. Mobile par scan ke liye PNG kaafi hai.</p>
       </div>
 
+      <label class="fnamebox">File name (download ka naam)
+        <input type="text" id="fname" maxlength="60" placeholder="file ka naam likho">
+      </label>
+      <p class="hint">Yahan jo naam likhoge, download isi naam se hoga.</p>
+
       <button id="go" class="primary" type="button">Convert karo</button>
       <progress id="prog" value="0" max="100" hidden></progress>
       <div id="status" class="status" role="status" aria-live="polite">Pehle file upload karo.</div>
@@ -244,6 +251,8 @@ const TOOLS = {
   qr:     { title: 'Text / Link → QR', desc: 'Link ya text daalo, QR code banao aur download karo. Ye QR kabhi expire nahi hota, jab tak link chal raha hai.', noFile: true }
 };
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+// Default download name for each tool (user can change it in the File name box)
+const DEF_NAME = { pdf:'images', jpg:'converted', png:'converted', webp:'converted', pdf2img:'pages', qr:'qr-code', compress:'compressed' };
 const MB = 1048576, LARGE_WARN = 25 * MB, PDF_PAGE_LIMIT = 100;
 const LIBS = {
   jspdf:  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -271,6 +280,24 @@ function el(tag, cls, text) {
 }
 function fmt(b) { return b < 1024 ? b + ' B' : b < MB ? (b / 1024).toFixed(1) + ' KB' : (b / MB).toFixed(2) + ' MB'; }
 function baseName(n) { return n.replace(/\.[^.]+$/, ''); }
+// Name typed by the user (cleaned for file systems), or the tool default
+function safeBase(){
+  const v = ($('fname').value || '').trim().replace(/[\\\/:*?"<>|]+/g, '-').slice(0, 60);
+  return v || DEF_NAME[tool] || 'file';
+}
+// Full file name: name.ext, or name-1.ext, name-2.ext ... when there is more than one file
+function fileName(ext, i, total){
+  const b = safeBase();
+  return total > 1 ? b + '-' + (i + 1) + '.' + ext : b + '.' + ext;
+}
+// Updates the download names of result links when the user edits the File name box
+function refreshNames(){
+  document.querySelectorAll('#out a[data-i], #pages a[data-i]').forEach(a => {
+    const list = a.closest('#out') ? results : pages;
+    const r = list[+a.dataset.i];
+    if (r) a.download = fileName(r.ext, +a.dataset.i, list.length);
+  });
+}
 function status(msg, type) { const s = $('status'); s.textContent = msg; s.className = 'status ' + (type || ''); }
 function track(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
 function revokeAll() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
@@ -513,7 +540,7 @@ async function runImages() {
         } else {
           blob = await encode(drawTo(img, W, H, fill), mime, q);
         }
-        results.push({ name: baseName(files[k].name) + '-converted.' + fmtKey, blob, note });
+        results.push({ blob, ext: fmtKey, note });
       } finally { URL.revokeObjectURL(url); }
       prog.value = Math.round((k + 1) / files.length * 100);
     }
@@ -532,14 +559,14 @@ async function runImages() {
 function showResults() {
   const ul = $('out');
   ul.innerHTML = '';
-  results.forEach(r => {
+  results.forEach((r, i) => {
     const li = el('li');
     const info = el('div', 'nm');
-    info.appendChild(el('span', '', r.name));
+    info.appendChild(el('span', '', fileName(r.ext, i, results.length)));
     info.appendChild(el('small', '', fmt(r.blob.size) + (r.note ? ' · ' + r.note : '')));
     li.appendChild(info);
     const a = el('a', '', 'Download');
-    a.href = track(r.blob); a.download = r.name;
+    a.href = track(r.blob); a.dataset.i = String(i); a.download = fileName(r.ext, i, results.length);
     li.appendChild(a);
     ul.appendChild(li);
   });
@@ -593,7 +620,7 @@ async function runPdf() {
       prog.value = Math.round((k + 1) / files.length * 100);
     }
     const pdfBlob = doc.output('blob');
-    saveBlob(pdfBlob, 'images.pdf');
+    saveBlob(pdfBlob, safeBase() + '.pdf');
     let msg = 'PDF ready: ' + files.length + ' page(s), size ' + fmt(pdfBlob.size) + '.';
     if (pdfKB > 0) msg += pdfBlob.size <= pdfKB * 1024 ? ' ✓ ' + labelKb(pdfKB) + ' ke andar.' : ' ⚠ ' + labelKb(pdfKB) + ' se bada hai, chhota size chuno.';
     status(msg, pdfKB > 0 && pdfBlob.size > pdfKB * 1024 ? 'warn' : 'ok');
@@ -632,17 +659,17 @@ async function runPdf2img() {
       if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); }
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       const blob = await encode(c, mime, quality);
-      pages.push({ name: baseName(files[0].name) + '-page-' + p + '.' + fmtKey, blob, url: track(blob) });
+      pages.push({ blob, ext: fmtKey, url: track(blob) });
       c.width = 0; c.height = 0;               // free memory
       prog.value = Math.round(p / n * 100);
     }
     const box = $('pages');
-    pages.forEach(p => {
+    pages.forEach((p, i) => {
       const fig = el('figure');
       const img = document.createElement('img');
-      img.src = p.url; img.alt = p.name; img.loading = 'lazy';
-      const a = el('a', '', 'Download (page ' + p.name.split('-page-')[1].split('.')[0] + ')');
-      a.href = p.url; a.download = p.name;
+      img.src = p.url; img.alt = 'Page ' + (i + 1); img.loading = 'lazy';
+      const a = el('a', '', 'Download (page ' + (i + 1) + ')');
+      a.href = p.url; a.dataset.i = String(i); a.download = fileName(p.ext, i, pages.length);
       fig.append(img, a);
       box.appendChild(fig);
     });
@@ -687,15 +714,14 @@ async function runQr() {
       ctx.drawImage(gif, 0, 0);
       blob = await new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('PNG ban nahi paayi.')), 'image/png'));
     }
-    results = [{ name: 'qr-code.' + fmtKey, blob }];
-    const url = track(blob);
+    pages = [{ blob, ext: fmtKey, url: track(blob) }];
     const box = $('pages');
     box.innerHTML = '';
     const fig = el('figure');
     const img = document.createElement('img');
-    img.src = url; img.alt = 'QR code'; img.style.background = '#fff';
+    img.src = pages[0].url; img.alt = 'QR code'; img.style.background = '#fff';
     const a = el('a', '', 'Download (' + fmtKey.toUpperCase() + ')');
-    a.href = url; a.download = 'qr-code.' + fmtKey;
+    a.href = pages[0].url; a.dataset.i = '0'; a.download = fileName(fmtKey, 0, 1);
     fig.append(img, a);
     box.appendChild(fig);
     $('out').innerHTML = '';
@@ -739,6 +765,8 @@ if (!TOOLS[tool]) {
   $('pick').hidden = false;
 } else {
   setup();
+  $('fname').value = DEF_NAME[tool] || '';
+  $('fname').addEventListener('input', refreshNames);
 
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -771,8 +799,8 @@ if (!TOOLS[tool]) {
 
   $('zip').onclick = async () => {
     try {
-      if (tool === 'pdf2img') await zipItems(pages, baseName(files[0].name) + '-pages.zip');
-      else await zipItems(results, 'converted-images.zip');
+      const list = tool === 'pdf2img' ? pages : results;
+      await zipItems(list.map((r, i) => ({ name: fileName(r.ext, i, list.length), blob: r.blob })), safeBase() + '.zip');
       status('ZIP download ho gaya.', 'ok');
     } catch (e) { status('ZIP nahi bana: ' + e.message, 'err'); }
   };
