@@ -286,8 +286,31 @@ if (!LEVELS[level]){
   startQuiz(LEVELS[level]);
 }
 
+/* Random order for every visitor: questions and their options are shuffled,
+   and the correct answer position is moved along with its option. */
+function shuffleArr(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function shuffleQuiz(items){
+  return shuffleArr(items).map(q => {
+    const perm = shuffleArr([0, 1, 2, 3]);
+    return {
+      qe: q.qe, qh: q.qh,
+      oe: perm.map(i => q.oe[i]),
+      oh: perm.map(i => q.oh[i]),
+      a: perm.indexOf(q.a),
+      xe: q.xe, xh: q.xh, d: q.d
+    };
+  });
+}
+
 function startQuiz(L){
-  const Q = L.items;
+  const Q = shuffleQuiz(L.items);
   const N = Q.length;
   $('#quiz').hidden = false;
   $('#lvlname').textContent = L.name + ' level · ' + N + ' questions';
