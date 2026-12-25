@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Learn · Kindergarten</title>
+<meta name="description" content="Kindergarten learning: English, Hindi, Maths and Sanskrit with sounds, stars and calm mode.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;background:#fffdf7;color:#1f2937;line-height:1.4;min-height:100vh}
+body.calm{background:#f5f3ea}
+body.calm .tile:hover,body.calm .tile:active{transform:none}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:2px solid #f1e7d0}
+.top .title{flex:1;font-weight:800;font-size:1.1rem;color:#334155;text-align:center}
+.icon{width:48px;height:48px;border-radius:16px;border:2px solid #e7dcc3;background:#fff;font-size:1.3rem;cursor:pointer;flex:none}
+.icon:active{transform:scale(.92)}
+.homelink{font-size:.9rem;color:#2563eb;text-decoration:none;font-weight:700;padding:0 6px}
+
+main{padding:16px;max-width:760px;margin:0 auto}
+.sub{color:#64748b;margin:4px 0 14px;font-size:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+
+/* pastel tiles */
+.tile{position:relative;border:3px solid transparent;border-radius:24px;padding:16px 10px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;cursor:pointer;font:inherit;color:#1f2937;background:var(--c,#fff);box-shadow:0 6px 14px rgba(15,23,42,.08);transition:transform .15s;word-break:break-word}
+.tile:active{transform:scale(.95)}
+.tile:hover{transform:translateY(-3px)}
+.tile .big{font-size:2.6rem;font-weight:800;line-height:1.1}
+.tile .emo{font-size:2.2rem;line-height:1.1}
+.tile .small{font-size:.95rem;color:#475569}
+.tile.soon{opacity:.6;cursor:not-allowed;background:#eef2f7}
+.tile.soon:hover{transform:none}
+.badge{position:absolute;top:6px;right:8px;font-size:.8rem;font-weight:800;color:#92400e}
+.pulse{animation:pulse .35s ease}
+@keyframes pulse{50%{transform:scale(1.06)}}
+
+/* chips (maths tabs) */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #e7dcc3;background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.chip.on{background:#fde68a;border-color:#f59e0b}
+
+/* quiz */
+.progress{height:14px;background:#f1e7d0;border-radius:999px;overflow:hidden;margin-bottom:14px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#34d399);transition:width .3s}
+.qcard{background:#fff;border:3px solid #f1e7d0;border-radius:28px;padding:22px 16px;text-align:center;margin-bottom:16px;box-shadow:0 8px 20px rgba(15,23,42,.06)}
+.qcard.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+.visual{font-size:clamp(3rem,14vw,5rem);line-height:1.3;word-break:break-word}
+.prompt{font-size:clamp(1.3rem,6vw,1.9rem);font-weight:800;margin-top:8px}
+.replay{margin-top:10px;min-height:48px;padding:0 18px;border-radius:999px;border:2px solid #93c5fd;background:#eff6ff;font:inherit;font-weight:700;cursor:pointer}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.opt{min-height:76px;border-radius:22px;border:3px solid #e7dcc3;background:#fff;font:inherit;font-size:clamp(1.5rem,6vw,2.1rem);font-weight:800;cursor:pointer;padding:10px;color:#1f2937;transition:transform .12s}
+.opt:active{transform:scale(.95)}
+.opt.ok{background:#bbf7d0;border-color:#16a34a}
+.opt.bad{background:#fecaca;border-color:#dc2626;opacity:.7}
+.opt:disabled{cursor:default}
+.result{text-align:center;padding:24px 12px}
+.result .stars{font-size:3rem;letter-spacing:6px}
+.result p{font-size:1.2rem;margin:10px 0 18px}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{min-height:52px;padding:0 22px;border-radius:16px;border:none;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;background:#fde68a;color:#78350f}
+.btn.alt{background:#dbeafe;color:#1e3a8a}
+
+/* calm: softer look, no motion */
+body.calm .tile,body.calm .opt{box-shadow:none}
+body.calm .qcard.shake{animation:none}
+body.calm .pulse{animation:none}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="icon" id="backBtn" aria-label="Back">←</button>
+  <div class="title" id="title">Class chuno</div>
+  <button class="icon" id="soundBtn" aria-label="Sound on off">🔊</button>
+  <button class="icon" id="calmBtn" aria-label="Calm mode">🌙</button>
+</header>
+
+<main id="app"></main>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+let soundOn = LS.get('kids-sound', true);
+let calm = LS.get('kids-calm', false);
+let view = 'class', curSub = null, curMode = null, mathTab = 0, session = null;
+
+/* ================= AUDIO (Web Audio chime / soft tone) ================= */
+let actx = null;
+function tone(freqs, dur, type, vol){
+  if (!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      const t = actx.currentTime + i * 0.13;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }catch(e){}
+}
+const chime = () => tone([523.25, 659.25, 783.99], 0.4, 'sine', 0.12);   // correct
+const oops  = () => tone([196, 174.6], 0.3, 'triangle', 0.05);           // soft, not harsh
+const tap   = () => tone([660], 0.15, 'sine', 0.05);
+
+/* ================= SPEECH ================= */
+function say(text, lang){
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || 'en-US';
+    u.rate = calm ? 0.7 : 0.85;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ================= DATA ================= */
+const SUBJECTS = [
+  { id:'english', name:'English',  emo:'🔤', color:'#dbeafe' },
+  { id:'hindi',   name:'Hindi',    emo:'अ',  color:'#fde68a' },
+  { id:'maths',   name:'Maths',    emo:'🔢', color:'#dcfce7' },
+  { id:'sanskrit',name:'Sanskrit', emo:'🕉️', color:'#fbcfe8' }
+];
+const MODES = {
+  english: [
+    { id:'abc',     name:'A–Z Cards',       type:'cards', emo:'🅰️' },
+    { id:'photo',   name:'Photo to Word',   type:'quiz',  emo:'🖼️' },
+    { id:'sound',   name:'Sound to Letter', type:'quiz',  emo:'🔊' },
+    { id:'missing', name:'Missing Letter',  type:'quiz',  emo:'❓' }
+  ],
+  hindi: [
+    { id:'swar',    name:'Swar Cards',      type:'cards', emo:'अ' },
+    { id:'photo',   name:'Photo to Letter', type:'quiz',  emo:'🖼️' },
+    { id:'sound',   name:'Sound to Letter', type:'quiz',  emo:'🔊' },
+    { id:'missing', name:'Missing Swar',    type:'quiz',  emo:'❓' }
+  ],
+  maths: [
+    { id:'learn',   name:'1–100 Learn',     type:'cards', emo:'💯' },
+    { id:'count',   name:'Count Objects',   type:'quiz',  emo:'🍎' },
+    { id:'missing', name:'Missing Number',  type:'quiz',  emo:'❓' },
+    { id:'bigsmall',name:'Big vs Small',    type:'quiz',  emo:'⚖️' }
+  ],
+  sanskrit: [
+    { id:'learn',   name:'Learn Words',     type:'cards', emo:'📖' },
+    { id:'photo',   name:'Photo to Word',   type:'quiz',  emo:'🖼️' },
+    { id:'match',   name:'Match Meaning',   type:'quiz',  emo:'🔗' },
+    { id:'greet',   name:'Greetings',       type:'cards', emo:'🙏' }
+  ]
+};
+const CLASSES = [
+  { id:'kg', name:'Kindergarten', active:true },
+  { id:'1', name:'Class 1' }, { id:'2', name:'Class 2' }, { id:'3', name:'Class 3' },
+  { id:'4', name:'Class 4' }, { id:'5', name:'Class 5' }, { id:'6', name:'Class 6' },
+  { id:'7', name:'Class 7' }, { id:'8', name:'Class 8' }, { id:'9', name:'Class 9' },
+  { id:'10', name:'Class 10' }
+];
+const TILE_COLORS = ['#dbeafe','#fde68a','#dcfce7','#fbcfe8','#fee2e2','#e0e7ff','#ffedd5','#ccfbf1'];
+
+const EN_ABC = [
+  ['A','Apple','🍎'],['B','Ball','⚽'],['C','Cat','🐱'],['D','Dog','🐶'],['E','Elephant','🐘'],['F','Fish','🐟'],
+  ['G','Grapes','🍇'],['H','Hat','🎩'],['I','Ice cream','🍦'],['J','Juice','🧃'],['K','Kite','🪁'],['L','Lion','🦁'],
+  ['M','Mango','🥭'],['N','Nose','👃'],['O','Orange','🍊'],['P','Pen','🖊️'],['Q','Queen','👑'],['R','Rabbit','🐰'],
+  ['S','Sun','☀️'],['T','Tree','🌳'],['U','Umbrella','☂️'],['V','Van','🚐'],['W','Watch','⌚'],['X','Xylophone','🎵'],
+  ['Y','Yo-yo','🪀'],['Z','Zebra','🦓']
+];
+const EN_3 = ['CAT','DOG','SUN','BED','PIG','HAT','MAP','CUP','BUS','FAN','JAM','RED','TOP','BOX','PEN','BEE'];
+const HI_SWAR = [
+  ['अ','अनार','🍎'],['आ','आम','🥭'],['इ','इमली','🍬'],['ई','ईख','🎋'],['उ','उल्लू','🦉'],['ऊ','ऊन','🧶'],
+  ['ए','एड़ी','🦶'],['ऐ','ऐनक','👓'],['ओ','ओखली','🥣'],['औ','औरत','👩'],['अं','अंगूर','🍇'],['अः','दुःख','😔']
+];
+const SA = [
+  { w:'सूर्यः', hi:'सूरज', en:'Sun', emo:'☀️' },
+  { w:'चन्द्रः', hi:'चाँद', en:'Moon', emo:'🌙' },
+  { w:'जलम्', hi:'पानी', en:'Water', emo:'💧' },
+  { w:'पुष्पम्', hi:'फूल', en:'Flower', emo:'🌸' },
+  { w:'नेत्रम्', hi:'आँख', en:'Eye', emo:'👁️' },
+  { w:'हस्तः', hi:'हाथ', en:'Hand', emo:'✋' }
+];
+const GREET = [
+  { w:'नमस्ते', m:'नमस्कार (Hello)', emo:'🙏' },
+  { w:'आगच्छतु', m:'स्वागत है (Please come)', emo:'🚪' },
+  { w:'तिष्ठतु', m:'रुकिए (Please wait)', emo:'✋' }
+];
+const SWAR_SEQ = ['अ','आ','इ','ई','उ','ऊ','ए','ऐ','ओ','औ'];
+
+/* ================= STARS ================= */
+function progAll(){ return LS.get('kids-prog', {}); }
+function bestOf(subId, modeId){ return progAll()[subId + '.' + modeId] || 0; }
+function saveBest(subId, modeId, stars){
+  const p = progAll(), k = subId + '.' + modeId;
+  p[k] = Math.max(p[k] || 0, stars);
+  LS.set('kids-prog', p);
+}
+function subTotal(subId){
+  return MODES[subId].reduce((s, m) => s + bestOf(subId, m.id), 0);
+}
+
+/* ================= VIEW HELPERS ================= */
+function setTitle(t){ $('#title').textContent = t; }
+function setView(v){ view = v; window.scrollTo(0, 0); }
+
+/* ================= CLASS -> SUBJECT -> MODE ================= */
+function renderClass(){
+  setView('class'); setTitle('Class chuno');
+  app.innerHTML = '<p class="sub">Kaun si class ke bachche ke liye?</p>';
+  const g = el('div', 'grid');
+  CLASSES.forEach((c, i) => {
+    const b = el('button', 'tile' + (c.active ? '' : ' soon'), '<div class="emo">' + (c.active ? '🧸' : '🔒') + '</div><div class="big" style="font-size:1.25rem">' + c.name + '</div><div class="small">' + (c.active ? 'Abhi shuru karo' : 'Coming Soon') + '</div>');
+    b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
+    if (c.active) b.onclick = () => { tap(); renderSubjects(); };
+    else b.disabled = true;
+    g.append(b);
+  });
+  app.append(g);
+}
+
+function renderSubjects(){
+  setView('subject'); setTitle('Subject chuno');
+  app.innerHTML = '<p class="sub">Kindergarten · Subject chuno</p>';
+  const g = el('div', 'grid');
+  SUBJECTS.forEach((s, i) => {
+    const b = el('button', 'tile', '<div class="emo">' + s.emo + '</div><div class="big" style="font-size:1.3rem">' + s.name + '</div><div class="small">⭐ ' + subTotal(s.id) + '</div>');
+    b.style.setProperty('--c', s.color);
+    b.onclick = () => { tap(); curSub = s; renderModes(); };
+    g.append(b);
+  });
+  app.append(g);
+}
+
+function renderModes(){
+  setView('mode'); setTitle(curSub.name + ' · Mode chuno');
+  app.innerHTML = '<p class="sub">' + curSub.name + ' ke modes</p>';
+  const g = el('div', 'grid');
+  MODES[curSub.id].forEach((m, i) => {
+    const st = bestOf(curSub.id, m.id);
+    const b = el('button', 'tile', '<div class="emo">' + m.emo + '</div><div class="big" style="font-size:1.1rem">' + m.name + '</div><div class="small">' + (st ? '⭐'.repeat(st) : 'Abhi nahi khela') + '</div>');
+    b.style.setProperty('--c', TILE_COLORS[(i + 2) % TILE_COLORS.length]);
+    b.onclick = () => { tap(); curMode = m; startMode(); };
+    g.append(b);
+  });
+  app.append(g);
+}
+
+function startMode(){
+  if (curMode.type === 'cards'){
+    saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
+    renderCards();
+  } else {
+    startQuiz();
+  }
+}
+
+/* ================= CARD MODES (learn / cards) ================= */
+function cardsFor(){
+  const k = curSub.id + '.' + curMode.id;
+  if (k === 'english.abc') return EN_ABC.map(([L, w, e]) => ({ big:L, sub:w, emo:e, say:L + '. ' + w, lang:'en-US' }));
+  if (k === 'hindi.swar') return HI_SWAR.map(([s, w, e]) => ({ big:s, sub:w, emo:e, say:w, lang:'hi-IN' }));
+  if (k === 'maths.learn'){
+    const start = mathTab * 10 + 1;
+    return Array.from({ length:10 }, (_, i) => {
+      const n = start + i;
+      return { big:String(n), sub:n <= 10 ? '🔵'.repeat(n) : '', emo:'', say:String(n), lang:'en-US' };
+    });
+  }
+  if (k === 'sanskrit.learn') return SA.map(o => ({ big:o.w, sub:o.hi + ' · ' + o.en, emo:o.emo, say:o.w, lang:'hi-IN' }));
+  if (k === 'sanskrit.greet') return GREET.map(o => ({ big:o.w, sub:o.m, emo:o.emo, say:o.w, lang:'hi-IN' }));
+  return [];
+}
+
+function renderCards(){
+  setView('cards'); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  if (curSub.id === 'maths' && curMode.id === 'learn'){
+    const chips = el('div', 'chips');
+    for (let i = 0; i < 10; i++){
+      const c = el('button', 'chip' + (i === mathTab ? ' on' : ''), (i * 10 + 1) + '–' + (i * 10 + 10));
+      c.onclick = () => { mathTab = i; renderCards(); };
+      chips.append(c);
+    }
+    app.append(chips);
+  }
+  app.append(el('p', 'sub', 'Kisi bhi card par tap karo, awaaz sunai degi.'));
+  const g = el('div', 'grid');
+  cardsFor().forEach((c, i) => {
+    const b = el('button', 'tile', (c.emo ? '<div class="emo">' + c.emo + '</div>' : '') + '<div class="big">' + c.big + '</div>' + (c.sub ? '<div class="small">' + c.sub + '</div>' : ''));
+    b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); say(c.say, c.lang); };
+    g.append(b);
+  });
+  app.append(g);
+}
+
+/* ================= QUIZ MODES ================= */
+function makeQuestion(){
+  const k = curSub.id + '.' + curMode.id;
+  const opt = (t, ok) => ({ t, ok: !!ok });
+
+  if (k === 'english.photo'){
+    const target = pick(EN_ABC);
+    const others = shuffle(EN_ABC.filter(x => x !== target)).slice(0, 2).map(x => x[1]);
+    return { visual: target[2], prompt: 'Ye kya hai?', opts: shuffle([opt(target[1], true), ...others.map(w => opt(w))]) };
+  }
+  if (k === 'english.sound'){
+    const target = pick(EN_ABC);
+    const others = shuffle(EN_ABC.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
+    return { visual:'🔊', prompt:'Sun kar sahi letter chuno', say:{ text:target[0], lang:'en-US' }, opts: shuffle([opt(target[0], true), ...others.map(l => opt(l))]) };
+  }
+  if (k === 'english.missing'){
+    const w = pick(EN_3), idx = rnd(0, 2);
+    const shown = w.split('').map((c, i) => i === idx ? '_' : c).join(' ');
+    const others = shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(c => c !== w[idx])).slice(0, 2);
+    return { visual:'', prompt: shown, opts: shuffle([opt(w[idx], true), ...others.map(c => opt(c))]) };
+  }
+  if (k === 'hindi.photo'){
+    const target = pick(HI_SWAR);
+    const others = shuffle(HI_SWAR.filter(x => x !== target)).slice(0, 2).map(x => x[0]);
+    return { visual: target[2], prompt: 'Ye kaun sa swar hai?', opts: shuffle([opt(target[0], true), ...others.map(s => opt(s))]) };
+  }
+  if (k === 'hindi.sound'){
+    const target = pick(HI_SWAR);
+    const others = shuffle(HI_SWAR.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
+    return { visual:'🔊', prompt:'Sun kar sahi swar chuno', say:{ text:target[1], lang:'hi-IN' }, opts: shuffle([opt(target[0], true), ...others.map(s => opt(s))]) };
+  }
+  if (k === 'hindi.missing'){
+    const idx = rnd(1, SWAR_SEQ.length - 2);
+    const shown = SWAR_SEQ.map((s, i) => i === idx ? '_' : s).join(' ');
+    const others = shuffle(SWAR_SEQ.filter((s, i) => i !== idx)).slice(0, 2);
+    return { visual:'', prompt: shown, opts: shuffle([opt(SWAR_SEQ[idx], true), ...others.map(s => opt(s))]) };
+  }
+  if (k === 'maths.count'){
+    const n = rnd(1, 10);
+    const others = shuffle([1,2,3,4,5,6,7,8,9,10].filter(x => x !== n)).slice(0, 3);
+    return { visual:'🍎'.repeat(n), prompt:'Kitne 🍎 hain?', opts: shuffle([opt(String(n), true), ...others.map(x => opt(String(x)))]) };
+  }
+  if (k === 'maths.missing'){
+    const s = rnd(1, 97), seq = [s, s + 1, s + 2], idx = rnd(0, 2);
+    const shown = seq.map((v, i) => i === idx ? '_' : v).join(' , ');
+    const pool = [s - 2, s - 1, s + 3, s + 4].filter(v => v >= 1 && v <= 100);
+    const others = shuffle(pool).slice(0, 2);
+    return { visual:'', prompt: shown, opts: shuffle([opt(String(seq[idx]), true), ...others.map(v => opt(String(v)))]) };
+  }
+  if (k === 'maths.bigsmall'){
+    let a = rnd(1, 100), b = rnd(1, 100);
+    while (b === a) b = rnd(1, 100);
+    const wantBig = Math.random() < 0.5;
+    const correct = wantBig ? Math.max(a, b) : Math.min(a, b);
+    return { visual:'', prompt: wantBig ? 'Bada number chuno' : 'Chhota number chuno', opts: shuffle([opt(String(a), a === correct), opt(String(b), b === correct)]) };
+  }
+  if (k === 'sanskrit.photo'){
+    const target = pick(SA);
+    const others = shuffle(SA.filter(x => x !== target)).slice(0, 2).map(x => x.w);
+    return { visual: target.emo, prompt:'Ye Sanskrit mein kya hai?', opts: shuffle([opt(target.w, true), ...others.map(w => opt(w))]) };
+  }
+  if (k === 'sanskrit.match'){
+    const target = pick(SA);
+    const others = shuffle(SA.filter(x => x !== target)).slice(0, 2).map(x => x.w);
+    return { visual: target.emo, prompt: '"' + target.hi + ' / ' + target.en + '" ka Sanskrit shabd chuno', opts: shuffle([opt(target.w, true), ...others.map(w => opt(w))]) };
+  }
+  return { visual:'', prompt:'', opts:[] };
+}
+
+function startQuiz(){
+  setView('quiz'); setTitle(curSub.name + ' · ' + curMode.name);
+  session = { i:0, total:10, correct:0, firstTry:true, q:null };
+  nextQuestion();
+}
+
+function nextQuestion(){
+  if (session.i >= session.total){ finishQuiz(); return; }
+  session.q = makeQuestion();
+  session.firstTry = true;
+  renderQuestion();
+  if (session.q.say) say(session.q.say.text, session.q.say.lang);
+}
+
+function renderQuestion(){
+  const q = session.q;
+  app.innerHTML = '';
+  const pr = el('div', 'progress');
+  pr.append(el('i'));
+  pr.firstChild.style.width = (session.i / session.total * 100) + '%';
+  app.append(pr);
+
+  const card = el('div', 'qcard');
+  if (q.visual) card.append(el('div', 'visual', q.visual));
+  card.append(el('div', 'prompt', q.prompt));
+  if (q.say){
+    const rp = el('button', 'replay', '🔊 Phir se sunao');
+    rp.onclick = () => say(q.say.text, q.say.lang);
+    card.append(rp);
+  }
+  app.append(card);
+
+  const og = el('div', 'opts');
+  q.opts.forEach(o => {
+    const b = el('button', 'opt', o.t);
+    b.onclick = () => answer(b, card, o);
+    og.append(b);
+  });
+  app.append(og);
+}
+
+function answer(btn, card, o){
+  if (btn.disabled) return;
+  if (o.ok){
+    btn.classList.add('ok');
+    chime();
+    if (session.firstTry) session.correct++;
+    session.i++;
+    document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+    setTimeout(nextQuestion, 900);
+  } else {
+    btn.classList.add('bad');
+    btn.disabled = true;
+    oops();
+    session.firstTry = false;
+    if (!calm){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+  }
+}
+
+function finishQuiz(){
+  const c = session.correct, stars = c >= 9 ? 3 : c >= 6 ? 2 : 1;
+  saveBest(curSub.id, curMode.id, stars);
+  chime();
+  setTitle(curSub.name + ' · Result');
+  app.innerHTML = '';
+  const box = el('div', 'qcard result');
+  box.append(el('div', 'stars', '⭐'.repeat(stars)));
+  box.append(el('p', '', 'Sahi jawab: ' + c + ' / ' + session.total));
+  const row = el('div', 'btnrow');
+  const again = el('button', 'btn', 'Phir se khelo');
+  again.onclick = () => startQuiz();
+  const back = el('button', 'btn alt', 'Modes par jao');
+  back.onclick = () => renderModes();
+  row.append(again, back);
+  box.append(row);
+  app.append(box);
+  setView('result');
+}
+
+/* ================= TOP BAR ================= */
+$('#backBtn').onclick = () => {
+  tap();
+  if (view === 'class'){ location.href = 'index.html'; }
+  else if (view === 'subject'){ renderClass(); }
+  else if (view === 'mode'){ renderSubjects(); }
+  else if (view === 'cards' || view === 'quiz' || view === 'result'){ renderModes(); }
+};
+
+function paintButtons(){
+  $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  $('#calmBtn').textContent = calm ? '☀️' : '🌙';
+  $('#calmBtn').title = calm ? 'Normal mode' : 'Calm mode';
+  document.body.classList.toggle('calm', calm);
+}
+$('#soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  LS.set('kids-sound', soundOn);
+  if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+  paintButtons();
+};
+$('#calmBtn').onclick = () => {
+  calm = !calm;
+  LS.set('kids-calm', calm);
+  paintButtons();
+};
+
+/* ================= START ================= */
+paintButtons();
+renderClass();
+
+})();
+</script>
+</body>
+</html>
