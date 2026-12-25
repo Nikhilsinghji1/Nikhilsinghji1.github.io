@@ -89,6 +89,20 @@ body.calm .qcard.shake,body.calm .pulse{animation:none}
 .eq{font-size:1.6rem;font-weight:800}
 .tile small{display:block;font-size:.9rem;color:#475569}
 .bhint{white-space:pre-line}
+.visual svg{width:min(55vw,200px);height:auto;display:inline-block}
+.pimg{width:84px;height:84px;object-fit:cover;border-radius:16px;display:inline-block}
+.visual img.pimg{width:min(55vw,200px);height:min(55vw,200px)}
+.cdisp{background:#fff;border:3px solid #e7dcc3;border-radius:22px;padding:16px;font-size:clamp(2rem,10vw,3rem);font-weight:800;text-align:right;min-height:88px;word-break:break-all;margin-bottom:12px}
+.cexpr{text-align:right;color:#64748b;min-height:1.4em;font-size:1rem}
+.ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ckey{min-height:60px;border-radius:18px;border:2px solid #e7dcc3;background:#fff;font:inherit;font-size:1.5rem;font-weight:800;cursor:pointer}
+.ckey:active{transform:scale(.93)}
+.ckey.cop{background:#fde68a;border-color:#f59e0b}
+.ckey.ceq{grid-column:1/-1;background:#bbf7d0;border-color:#16a34a;min-height:64px}
+.mpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mcol{display:grid;gap:10px}
+.mcol .opt{font-size:clamp(1.1rem,4.5vw,1.6rem);min-height:70px}
+.opt.sel{border-color:#2563eb;background:#dbeafe}
 </style>
 </head>
 <body>
@@ -129,7 +143,7 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 let soundOn = LS.get('kids-sound', true);
 let calm = LS.get('kids-calm', false);
 let musicOn = LS.get('kids-music', false);
-let view = 'class', curSub = null, curMode = null, mathTab = 0, session = null, bookIdx = 0;
+let view = 'class', curClass = 'kg', curSub = null, curMode = null, mathTab = 0, bookIdx = 0;
 
 /* ================= AUDIO: chime / soft tones ================= */
 let actx = null;
@@ -216,9 +230,6 @@ const MODES = {
   english: [
     { id:'abc',     name:'A–Z Cards',       type:'cards', emo:'🅰️' },
     { id:'book',    name:'Picture Book',    type:'book',  emo:'📖' },
-    { id:'vowels',  name:'Vowels A E I O U', type:'book',  emo:'🅰️' },
-    { id:'sound',   name:'Sound to Letter', type:'quiz',  emo:'🔊' },
-    { id:'missing', name:'Missing Letter',  type:'quiz',  emo:'❓' }
   ],
   hindi: [
     { id:'intro',     name:'स्वर-व्यंजन परिचय', type:'book', emo:'🎓' },
@@ -226,18 +237,29 @@ const MODES = {
     { id:'vyan-book', name:'व्यंजन पुस्तक',     type:'book', emo:'📕' },
     { id:'matra',     name:'मात्रा सीखो',       type:'book', emo:'✏️' },
     { id:'barakhadi', name:'बारहखड़ी',          type:'barakhadi', emo:'📝' },
-    { id:'sound',     name:'Sound to Letter',   type:'quiz', emo:'🔊' },
-    { id:'missing',   name:'Missing Swar',      type:'quiz', emo:'❓' }
   ],
   maths: [
     { id:'learn',    name:'1–100 Learn',    type:'cards', emo:'💯' },
-    { id:'count',    name:'Count Objects',  type:'quiz',  emo:'🍎' },
     { id:'table',    name:'Tables 1–10',    type:'table', emo:'✖️' },
-    { id:'beforeafter', name:'Before & After', type:'quiz', emo:'⬅️➡️' }
   ]
 };
+
+/* ================= KG 1 extra subjects and modes ================= */
+const SUBJECTS_KG2 = SUBJECTS;
+const WORDS = {2: ["घर", "बस", "फल", "नल", "जल", "कप", "जग", "रथ", "हल", "खत", "डर", "छत", "वन", "मन", "तन", "धन", "पल", "गज", "दल", "पत्र", "मित्र", "कल", "बल", "चल", "सच", "आम", "आज", "आग", "इस", "ऊन", "मेज", "पेड़", "गाय", "नाव", "बूट", "गेंद", "दीप", "हाथ", "पैर", "आँख", "कान", "मुँह", "बाल", "चाय", "दाल", "सेब", "आलू", "गोल", "नीम", "भालू"], 3: ["कमल", "बंदर", "मछली", "सड़क", "चिड़िया", "तितली", "पतंग", "गिलास", "सितारा", "बगीचा", "खिलौना", "मिठाई", "गुड़िया", "कटोरी", "बादल", "दवाई", "सावन", "नारंगी", "मटर", "लड़का", "लड़की", "तकिया", "बकरी", "हिरण", "मगर", "बछड़ा", "पहिया", "साबुन", "सिलाई", "कलम", "झरना", "रसोई", "पहाड़", "बिस्तर", "गमला", "पेंसिल", "चिमनी", "तिरंगा", "दीवार", "सुरंग", "बिजली", "गुब्बारा", "मच्छर", "सुराही", "कुल्हाड़ी", "टोकरी", "कमरा", "बाज़ार", "चूड़ियाँ", "जलेबी"], 4: ["अमरूद", "तरबूज", "दरवाज़ा", "अलमारी", "कंप्यूटर", "रसगुल्ला", "फ़ुटबॉल", "पानीपुरी", "कैलेंडर", "मोबाइल", "सुनहरा", "हरियाली", "गिलहरी", "नारियल", "कबूतर", "सिलबट्टा", "सब्ज़ीवाला", "चौकीदार", "गुलदस्ता", "रेलगाड़ी", "दूरबीन", "साइकिल", "मछुआरा", "खरगोश", "दरवाज़े", "चमकीला", "फिसलन", "मेहनती", "सलामत", "लाजवाब", "नमकीन", "तकलीफ़", "इनसान", "दिलचस्प", "कमजोर", "मुसाफ़िर", "बेवकूफ़", "मुबारक", "ज़रूरत", "मशहूर", "इंतज़ार", "होशियार", "परेशान", "मेहमान", "जानवर", "मजेदार", "बरतन", "कहानियाँ", "बुनियाद", "शरारती"]};
+
+const CVC = [['cat','🐱'],['pen','🖊️'],['pig','🐷'],['dog','🐶'],['sun','☀️'],['hen','🐔'],['bat','🦇'],['bed','🛏️'],['cup','☕'],['bus','🚌'],['hat','🎩'],['fan','🌀']];
+const RHYME = [['cat','bat'],['pen','hen'],['pig','big'],['dog','log'],['sun','fun'],['hat','mat'],['cup','pup'],['bed','red']];
+const OPP = [['big','small'],['hot','cold'],['day','night'],['up','down'],['in','out'],['yes','no'],['happy','sad'],['long','short']];
+const SENTS = [
+  { w:['This','is','a','cat'], e:'🐱' }, { w:['This','is','a','dog'], e:'🐶' }, { w:['The','pen','is','red'], e:'🖊️' },
+  { w:['I','see','the','sun'], e:'☀️' }, { w:['The','pig','is','big'], e:'🐷' }, { w:['I','have','a','bat'], e:'🦇' },
+  { w:['It','is','a','hat'], e:'🎩' }
+];
+
 const CLASSES = [
-  { id:'kg', name:'Kindergarten', active:true },
+  { id:'kg', name:'KG 1', active:true },
+  { id:'kg2', name:'KG-2', active:true },
   { id:'1', name:'Class 1' }, { id:'2', name:'Class 2' }, { id:'3', name:'Class 3' },
   { id:'4', name:'Class 4' }, { id:'5', name:'Class 5' }, { id:'6', name:'Class 6' },
   { id:'7', name:'Class 7' }, { id:'8', name:'Class 8' }, { id:'9', name:'Class 9' },
@@ -273,16 +295,6 @@ const HI_VYAN = [
   ['क्ष','क्षमा','🙏'],['त्र','त्रिशूल','🔱'],['ज्ञ','ज्ञान','📚'],['श्र','श्रवण','👂']
 ];
 const SWAR_SEQ = ['अ','आ','इ','ई','उ','ऊ','ऋ','ए','ऐ','ओ','औ'];
-/* English vowels */
-const EN_VOWELS = [
-  { big:'AEIOU', rom:'', word:'5 Vowels <span class="hi">· पाँच स्वर</span>', emo:'🅰️', say:'A, E, I, O, U are vowels', lang:'en-US', note:'A, E, I, O, U ko vowels kehte hain. Baaki sab letters consonants hain.' },
-  { big:'A', rom:'vowel', word:'Apple <span class="hi">· सेब</span>', emo:'🍎', say:'A for Apple', lang:'en-US', note:'A vowel hai. Ye "a" ki awaaz deta hai: Apple.' },
-  { big:'E', rom:'vowel', word:'Egg <span class="hi">· अंडा</span>', emo:'🥚', say:'E for Egg', lang:'en-US', note:'E vowel hai. Ye "e" ki awaaz deta hai: Egg.' },
-  { big:'I', rom:'vowel', word:'Insect <span class="hi">· कीड़ा</span>', emo:'🐜', say:'I for Insect', lang:'en-US', note:'I vowel hai. Ye "i" ki awaaz deta hai: Insect.' },
-  { big:'O', rom:'vowel', word:'Octopus <span class="hi">· ऑक्टोपस</span>', emo:'🐙', say:'O for Octopus', lang:'en-US', note:'O vowel hai. Ye "o" ki awaaz deta hai: Octopus.' },
-  { big:'U', rom:'vowel', word:'Umbrella <span class="hi">· छाता</span>', emo:'☂️', say:'U for Umbrella', lang:'en-US', note:'U vowel hai. Ye "u" ki awaaz deta hai: Umbrella.' }
-];
-
 /* Hindi intro: swar, vyanjan, matra */
 const HI_INTRO = [
   { big:'स्वर', rom:'vowels', word:'अ आ इ ई उ ऊ ऋ ए ऐ ओ औ', emo:'🔤', say:'स्वर। ये अक्षर अपने आप बोले जाते हैं', lang:'hi-IN', note:'स्वर वो अक्षर हैं जो अपने आप बोले जाते हैं। जैसे अ, आ, इ।' },
@@ -346,15 +358,386 @@ const TRICKS = {
 };
 
 
+
+/* =====================================================================
+   KG-2 : mode lists, data and renderers
+   ===================================================================== */
+const KG2_MODES = {
+  english: [
+    { id:'pcards', name:'Picture Cards', type:'pcards', emo:'🖼️' },
+    { id:'pbook',  name:'Picture Book',  type:'book',   emo:'📖' },
+  ],
+  hindi: [
+    { id:'shabd',  name:'शब्द पुस्तक',       type:'book',  emo:'📖' },
+    { id:'vilom',  name:'विलोम शब्द',         type:'cards', emo:'↔️' },
+  ],
+  maths: [
+    { id:'tables', name:'Tables 11–20',        type:'table2', emo:'✖️' },
+    { id:'calc',   name:'Calculator (4 digit)',type:'calc',   emo:'🧮' },
+    { id:'shapes', name:'Shapes Cards',        type:'cards',  emo:'🔷' },
+  ]
+};
+function modesFor(subId){ return curClass === 'kg2' ? KG2_MODES[subId] : MODES[subId]; }
+KG2_MODES.maths.push({ id:'reverse', name:'100 se 1 ulta ginti', type:'cards', emo:'🔢' });
+KG2_MODES.english.push({ id:'match-num', name:'मिलाओ: Word ↔ Number', type:'match', kind:'num', emo:'🔗' });
+KG2_MODES.hindi.push({ id:'match-hnum', name:'मिलाओ: शब्द ↔ संख्या', type:'match', kind:'hnum', emo:'🔗' });
+KG2_MODES.hindi.push({ id:'match-pic', name:'मिलाओ: शब्द ↔ चित्र', type:'match', kind:'pic', emo:'🔗' });
+KG2_MODES.english.push(
+  { id:'sent',  name:'Sight Words & Sentences', type:'sentence', emo:'📝' }
+);
+KG2_MODES.hindi.push(
+  { id:'w2', name:'2 अक्षर शब्द', type:'words', emo:'🔤' },
+  { id:'w3', name:'3 अक्षर शब्द', type:'words', emo:'🔤' },
+  { id:'w4', name:'4 अक्षर शब्द', type:'words', emo:'🔤' }
+);
+
+
+/* KG-2 picture categories: [English, Hindi, emoji] */
+const KG2_CAT = [
+  { name:'Domestic & Farm Animals', hi:'घरेलू व खेत के जानवर', items:[['Cow','गाय','🐄'],['Dog','कुत्ता','🐕'],['Cat','बिल्ली','🐈'],['Goat','बकरी','🐐'],['Horse','घोड़ा','🐎'],['Sheep','भेड़','🐑'],['Rabbit','खरगोश','🐇'],['Camel','ऊँट','🐪']] },
+  { name:'Wild Animals', hi:'जंगली जानवर', items:[['Lion','शेर','🦁'],['Tiger','बाघ','🐅'],['Elephant','हाथी','🐘'],['Bear','भालू','🐻'],['Monkey','बंदर','🐒'],['Deer','हिरण','🦌'],['Fox','लोमड़ी','🦊'],['Zebra','ज़ेबरा','🦓']] },
+  { name:'Birds', hi:'पक्षी', items:[['Peacock','मोर','🦚'],['Parrot','तोता','🦜'],['Owl','उल्लू','🦉'],['Eagle','चील / बाज़','🦅'],['Rooster / Hen','मुर्गा / मुर्गी','🐓'],['Duck','बत्तख','🦆'],['Pigeon','कबूतर','🕊️'],['Swan','हंस','🦢']] },
+  { name:'Water Creatures', hi:'जल के जीव', items:[['Fish','मछली','🐟'],['Frog','मेंढक','🐸'],['Turtle','कछुआ','🐢'],['Crab','केकड़ा','🦀'],['Dolphin','डॉल्फ़िन','🐬'],['Octopus','ऑक्टोपस','🐙']] },
+  { name:'Fruits', hi:'फल', items:[['Apple','सेब','🍎'],['Mango','आम','🥭'],['Banana','केला','🍌'],['Grapes','अंगूर','🍇'],['Orange','संतरा','🍊'],['Watermelon','तरबूज़','🍉'],['Pineapple','अनानास','🍍'],['Strawberry','स्ट्रॉबेरी','🍓']] },
+  { name:'Vegetables', hi:'सब्ज़ियाँ', items:[['Potato','आलू','🥔'],['Tomato','टमाटर','🍅'],['Onion','प्याज़','🧅'],['Carrot','गाजर','🥕'],['Brinjal','बैंगन','🍆'],['Cabbage','पत्ता गोभी','🥬'],['Corn','मक्का','🌽'],['Peas','मटर','🫛']] },
+  { name:'Transport', hi:'वाहन', items:[['Bicycle','साइकिल','🚲'],['Motorcycle','मोटरसाइकिल','🏍️'],['Car','कार','🚗'],['Bus','बस','🚌'],['Train','रेलगाड़ी','🚂'],['Aeroplane','हवाई जहाज़','✈️'],['Ship','जहाज़','🚢'],['Tractor','ट्रैक्टर','🚜']] },
+  { name:'Body Parts', hi:'शरीर के अंग', items:[['Eyes','आँखें','👀'],['Ears','कान','👂'],['Nose','नाक','👃'],['Mouth','मुँह','👄'],['Hand','हाथ','✋'],['Foot','पैर','🦶'],['Teeth','दाँत','🦷'],['Head','सिर','🧠']] }
+];
+const KG2_ALL = KG2_CAT.flatMap(c => c.items.map(([en, hi, emo]) => ({ en, hi, emo, cat:c.name, cathi:c.hi })));
+
+/* शब्द निर्माण: letters joined */
+const SHABD = [
+  { w:'घर', parts:['घ','र'] }, { w:'बस', parts:['ब','स'] }, { w:'फल', parts:['फ','ल'] }, { w:'नल', parts:['न','ल'] },
+  { w:'जल', parts:['ज','ल'] }, { w:'कप', parts:['क','प'] }, { w:'जग', parts:['ज','ग'] }, { w:'रथ', parts:['र','थ'] },
+  { w:'हल', parts:['ह','ल'] }, { w:'खत', parts:['ख','त'] }, { w:'डर', parts:['ड','र'] }, { w:'छत', parts:['छ','त'] },
+  { w:'वन', parts:['व','न'] }
+];
+/* विलोम (opposites) */
+const VILOM = [['ऊपर','नीचे'],['अंदर','बाहर'],['आगे','पीछे'],['बड़ा','छोटा'],['दिन','रात'],['गर्म','ठंडा'],['खुला','बंद'],['भारी','हल्का']];
+
+/* Shapes (SVG drawn in code) */
+const SHAPES = [
+  { en:'Circle', hi:'गोला', svg:'<circle cx="50" cy="50" r="40"/>' },
+  { en:'Square', hi:'वर्ग', svg:'<rect x="12" y="12" width="76" height="76"/>' },
+  { en:'Rectangle', hi:'आयत', svg:'<rect x="4" y="28" width="92" height="44"/>' },
+  { en:'Triangle', hi:'त्रिभुज', svg:'<polygon points="50,8 94,90 6,90"/>' },
+  { en:'Oval', hi:'अंडाकार', svg:'<ellipse cx="50" cy="50" rx="46" ry="30"/>' },
+  { en:'Star', hi:'तारा', svg:'<polygon points="50,4 61,36 95,36 68,57 78,90 50,70 22,90 32,57 5,36 39,36"/>' },
+  { en:'Diamond', hi:'हीरा / समचतुर्भुज', svg:'<polygon points="50,4 96,50 50,96 4,50"/>' }
+];
+function svgOf(inner){ return '<svg viewBox="0 0 100 100" style="fill:#93c5fd;stroke:#1e3a8a;stroke-width:3">' + inner + '</svg>'; }
+
+/* Numbers beyond 100 (English and Hindi) */
+function enAny(n){
+  if (n < 0) return 'minus ' + enAny(-n);
+  if (!Number.isInteger(n)) return String(n);
+  if (n === 0) return 'zero';
+  if (n <= 100) return enNum(n);
+  if (n < 1000){ const h = Math.floor(n / 100), r = n % 100; return enNum(h) + ' hundred' + (r ? ' and ' + enNum(r) : ''); }
+  return String(n);
+}
+function hiAny(n){
+  if (n < 0) return 'माइनस ' + hiAny(-n);
+  if (!Number.isInteger(n)) return String(n);
+  if (n === 0) return 'शून्य';
+  if (n <= 100) return HI_NUMS[n];
+  if (n < 1000){ const h = Math.floor(n / 100), r = n % 100; return HI_NUMS[h] + ' सौ' + (r ? ' ' + hiAny(r) : ''); }
+  return String(n);
+}
+
+/* ---------- KG-2 books and cards ---------- */
+function kg2BookItems(){
+  const k = curSub.id + '.' + curMode.id;
+  if (k === 'english.pbook') return KG2_ALL.map(o => ({
+    big:o.en, rom:'', word:o.hi, emo:picHTML(o.en, o.emo), note:'श्रेणी: ' + o.cat + ' · ' + o.cathi,
+    say:o.en, lang:'en-US', seq:[[o.en, 'en-US'], [o.hi, 'hi-IN']] }));
+  if (k === 'hindi.shabd') return SHABD.map(s => ({
+    big:s.w, rom:'', word:s.parts.join(' + ') + ' = ' + s.w, emo:'🧩',
+    note:'पहले ' + s.parts[0] + ' बोलो, फिर ' + s.parts[1] + ' जोड़ो।',
+    say:s.parts[0] + ' + ' + s.parts[1] + ' = ' + s.w, lang:'hi-IN' }));
+  return null;
+}
+function kg2Cards(){
+  const k = curSub.id + '.' + curMode.id;
+  if (k === 'hindi.vilom') return VILOM.map(([a, b]) => ({ big:a, sub:'↔ ' + b, emo:'', say:a + ' का उल्टा ' + b, lang:'hi-IN' }));
+  if (k === 'maths.reverse') return Array.from({ length:100 }, (_, i) => 100 - i).map(n => ({ big:String(n), sub:enAny(n) + '<br><span class="hi">' + hiAny(n) + '</span>', emo:'', seq:[[enAny(n), 'en-US'], [hiAny(n), 'hi-IN']] }));
+  if (k === 'maths.shapes') return SHAPES.map(s => ({ big:s.en, sub:s.hi, emo:svgOf(s.svg), seq:[[s.en, 'en-US'], [s.hi, 'hi-IN']] }));
+  return [];
+}
+
+/* Picture cards with category chips (English + Hindi, tap to speak) */
+let picCat = -1;
+function renderPictures(){
+  setView('pcards'); setTitle(curSub.name + ' · ' + curMode.name);
+  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
+  app.innerHTML = '';
+  const chips = el('div', 'chips');
+  ['सब', ...KG2_CAT.map(c => c.name)].forEach((name, i) => {
+    const c = el('button', 'chip' + (i - 1 === picCat ? ' on' : ''), name);
+    c.onclick = () => { picCat = i - 1; renderPictures(); };
+    chips.append(c);
+  });
+  app.append(chips);
+  const list = picCat < 0 ? KG2_ALL : KG2_CAT[picCat].items.map(([en, hi, emo]) => ({ en, hi, emo }));
+  app.append(el('p', 'sub', 'Kisi bhi picture par tap karo: English aur Hindi dono mein naam sunai dega.'));
+  const g = el('div', 'grid');
+  list.forEach((o, i) => {
+    const b = el('button', 'tile', '<div class="emo">' + picHTML(o.en, o.emo) + '</div><div class="small"><b>' + o.en + '</b><br><span class="hi">' + o.hi + '</span></div>');
+    b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); sayQueue([[o.en, 'en-US'], [o.hi, 'hi-IN']]); };
+    g.append(b);
+  });
+  app.append(g);
+}
+
+/* ---------- Tables 11–20 with break-apart tips ---------- */
+let tableSel2 = 11;
+function trick2(n){
+  if (n === 11) return '11 ka table: digits repeat hote hain: 11, 22, 33, 44 … 99. 11 × 3 = 33.';
+  return '10 se guna karo, phir baaki (' + (n - 10) + ') ka guna jodo. Jaise ' + n + ' × 3 = 10 × 3 + ' + (n - 10) + ' × 3.';
+}
+function renderTables2(){
+  setView('table2'); setTitle(curSub.name + ' · ' + curMode.name);
+  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
+  app.innerHTML = '';
+  const chips = el('div', 'chips');
+  for (let n = 11; n <= 20; n++){
+    const c = el('button', 'chip' + (n === tableSel2 ? ' on' : ''), n + ' ka table');
+    c.onclick = () => { tableSel2 = n; renderTables2(); };
+    chips.append(c);
+  }
+  app.append(chips);
+  const n = tableSel2;
+  app.append(el('div', 'trick', '<b>💡 Trick (tod kar gunaa)</b>' + trick2(n)));
+  const g = el('div', 'grid');
+  for (let i = 1; i <= 10; i++){
+    const p = n * i;
+    const b = el('button', 'tile', '<div class="eq">' + n + ' × ' + i + ' = ' + p + '</div><small>' + (10 * i) + ' + ' + ((n - 10) * i) + ' = ' + p + '</small>');
+    b.style.setProperty('--c', TILE_COLORS[(i - 1) % TILE_COLORS.length]);
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+      sayQueue([[enAny(n) + ' times ' + enAny(i) + ' is ' + enAny(p), 'en-US'], [hiAny(n) + ' गुणा ' + hiAny(i) + ', ' + hiAny(p), 'hi-IN']]); };
+    g.append(b);
+  }
+  app.append(g);
+  app.append(el('p', 'sub', 'Tile par tap karo: English aur Hindi mein sunai dega.'));
+}
+
+/* ---------- Calculator (up to 4 digits per number) ---------- */
+function renderCalc(){
+  setView('calc'); setTitle(curSub.name + ' · ' + curMode.name);
+  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
+  app.innerHTML = '';
+  let S = { a:'', op:null, b:'', eq:false };
+  const box = el('div', 'qcard');
+  const ex = el('div', 'cexpr');
+  const dp = el('div', 'cdisp', '0');
+  box.append(ex, dp);
+  const pad = el('div', 'ckeys');
+  const reset = () => { S = { a:'', op:null, b:'', eq:false }; };
+  const show = () => { dp.textContent = S.b || S.a || '0'; ex.textContent = (S.a || '') + (S.op ? ' ' + S.op + ' ' : '') + (S.b || ''); };
+  const cur = () => S.op ? 'b' : 'a';
+  const calcR = () => {
+    const a = Number(S.a), b = Number(S.b);
+    if (S.op === '+') return a + b;
+    if (S.op === '−') return a - b;
+    if (S.op === '×') return a * b;
+    if (b === 0) return null;
+    return Math.round(a / b * 100) / 100;
+  };
+  const press = k => {
+    if (/^[0-9]$/.test(k)){
+      if (S.eq) reset();
+      const t = cur();
+      if (S[t].length >= 4) return;
+      S[t] = (S[t] === '0' ? '' : S[t]) + k;
+    }
+    else if (k === 'C'){ reset(); }
+    else if (k === '⌫'){ if (!S.eq){ const t = cur(); S[t] = S[t].slice(0, -1); } }
+    else if (k === '+' || k === '−' || k === '×' || k === '÷'){
+      if (S.eq){ S.eq = false; S.b = ''; S.op = null; }
+      if (S.op && S.b !== ''){
+        const r = calcR();
+        if (r === null){ reset(); dp.textContent = 'शून्य से भाग नहीं / Error'; ex.textContent = ''; return; }
+        S.a = String(r); S.b = '';
+      }
+      if (S.a === '') return;
+      S.op = k;
+    }
+    else if (k === '='){
+      if (!S.op || S.b === '') return;
+      const r = calcR();
+      if (r === null){ reset(); dp.textContent = 'शून्य से भाग नहीं / Error'; ex.textContent = ''; return; }
+      sayQueue([[enAny(r), 'en-US'], [hiAny(r), 'hi-IN']]);
+      S = { a:String(r), op:null, b:'', eq:true };
+    }
+    show();
+  };
+  const rows = [['7','8','9','C'],['4','5','6','⌫'],['1','2','3','÷'],['0','×','−','+']];
+  rows.flat().forEach(k => {
+    const b = el('button', 'ckey' + (/[÷×−+]/.test(k) ? ' cop' : ''), k);
+    b.type = 'button';
+    b.onclick = () => press(k);
+    pad.append(b);
+  });
+  const eq = el('button', 'ckey ceq', '=');
+  eq.type = 'button';
+  eq.onclick = () => press('=');
+  pad.append(eq);
+  app.append(box, pad);
+  app.append(el('p', 'sub', 'Do number tak 4 digit tak. Jaise 1234 + 5678. = dabane par jawab English aur Hindi mein bolega.'));
+  show();
+}
+
+
+/* ---------- helpers for KG 1 ---------- */
+function slugOf(en){ return (en.split(' / ')[0] || '').toLowerCase().replace(/[^a-z]/g, ''); }
+function picHTML(en, emo){
+  const e = emo.replace(/'/g, '');
+  return '<img class="pimg" src="pics/' + slugOf(en) + '.jpg" alt="' + en + '" onerror="this.replaceWith(document.createTextNode(\'' + e + '\'))">';
+}
+function renderWords(){
+  const n = Number(curMode.id.slice(1)), list = WORDS[n];
+  setView('words'); setTitle(curSub.name + ' · ' + curMode.name);
+  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
+  app.innerHTML = '';
+  app.append(el('p', 'sub', n + ' अक्षर वाले ' + list.length + ' शब्द। शब्द पर tap करो, सुनाई देगा।'));
+  const g = el('div', 'grid');
+  list.forEach((w, i) => {
+    const b = el('button', 'tile', '<div class="big" style="font-size:2rem">' + w + '</div><small>' + n + ' अक्षर</small>');
+    b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); say(w, 'hi-IN'); };
+    g.append(b);
+  });
+  app.append(g);
+}
+function renderSentences(){
+  setView('sent'); setTitle(curSub.name + ' · ' + curMode.name);
+  let si = 0, mistakes = 0;
+  const finish = () => {
+    const stars = mistakes === 0 ? 3 : mistakes <= 3 ? 2 : 1;
+    saveBest(curSub.id, curMode.id, stars);
+    chime();
+    app.innerHTML = '';
+    const box = el('div', 'qcard result');
+    box.append(el('div', 'stars', '⭐'.repeat(stars)));
+    box.append(el('p', '', 'सभी ' + SENTS.length + ' वाक्य बन गए!'));
+    const row = el('div', 'btnrow');
+    const again = el('button', 'btn', 'फिर से'); again.onclick = () => renderSentences();
+    const back = el('button', 'btn alt', 'मोड्स पर जाओ'); back.onclick = () => renderModes();
+    row.append(again, back); box.append(row); app.append(box);
+  };
+  const show = () => {
+    app.innerHTML = '';
+    const s = SENTS[si];
+    const card = el('div', 'qcard');
+    card.append(el('div', 'visual', s.e));
+    const slot = el('div', 'prompt', '_ _ _ _');
+    card.append(slot, el('p', 'sub', 'शब्दों को सही क्रम में tap करो'));
+    app.append(card);
+    const built = [], used = new Set();
+    const box = el('div', 'opts');
+    shuffle(s.w.map((w, i) => i)).forEach(i => {
+      const b = el('button', 'opt', s.w[i]);
+      b.onclick = () => {
+        if (used.has(i)) return;
+        if (s.w[built.length] === s.w[i]){
+          used.add(i); built.push(s.w[i]); b.classList.add('ok'); b.disabled = true; tap();
+          slot.textContent = built.join(' ');
+          if (built.length === s.w.length){
+            chime(); say(s.w.join(' '), 'en-US');
+            const nb = el('button', 'btn', si + 1 < SENTS.length ? 'अगला वाक्य →' : 'खत्म करो');
+            nb.onclick = () => { si++; if (si >= SENTS.length) finish(); else show(); };
+            box.replaceChildren(nb);
+          }
+        } else {
+          b.classList.add('bad'); oops(); mistakes++;
+          if (!calm){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+        }
+      };
+      box.append(b);
+    });
+    app.append(box);
+  };
+  show();
+}
+
+
+/* ================= MATCH GAME (KG-2) ================= */
+function renderMatch(kind){
+  setView('match'); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  const pool = kind === 'pic' ? shuffle(KG2_ALL).slice(0, 5) : shuffle(Array.from({ length:20 }, (_, i) => i + 1)).slice(0, 5);
+  const pairs = pool.map((x, i) => ({
+    id: i,
+    l: kind === 'num' ? enNum(x) : kind === 'hnum' ? HI_NUMS[x] : x.hi,
+    r: kind === 'pic' ? picHTML(x.en, x.emo) : String(x),
+    lang: kind === 'num' ? 'en-US' : 'hi-IN'
+  }));
+  let sel = null, done = 0, mistakes = 0;
+  app.append(el('p', 'sub', kind === 'num' ? 'English word ko sahi number se milao' : kind === 'hnum' ? 'Hindi shabd ko sahi number se milao' : 'Hindi shabd ko sahi picture se milao'));
+  const wrap = el('div', 'mpair');
+  const colL = el('div', 'mcol'), colR = el('div', 'mcol');
+  const finish = () => {
+    const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+    saveBest(curSub.id, curMode.id, stars);
+    chime();
+    app.innerHTML = '';
+    const box = el('div', 'qcard result');
+    box.append(el('div', 'stars', '⭐'.repeat(stars)));
+    box.append(el('p', '', 'सभी जोड़े मिल गए!'));
+    const row = el('div', 'btnrow');
+    const again = el('button', 'btn', 'फिर से'); again.onclick = () => renderMatch(kind);
+    const back = el('button', 'btn alt', 'मोड्स पर जाओ'); back.onclick = () => renderModes();
+    row.append(again, back); box.append(row); app.append(box);
+  };
+  const onLeft = (t, p) => {
+    if (t.classList.contains('ok')) return;
+    if (sel) sel.classList.remove('sel');
+    sel = t; t.classList.add('sel');
+    say(p.l, p.lang);
+  };
+  const onRight = (t, p) => {
+    if (t.classList.contains('ok')) return;
+    if (!sel){ return; }
+    if (sel.dataset.id === String(p.id)){
+      sel.classList.remove('sel'); sel.classList.add('ok'); t.classList.add('ok');
+      sel.disabled = true; t.disabled = true; done++; tap();
+      sayQueue([[pairs.find(x => x.id === p.id).l, pairs.find(x => x.id === p.id).lang]]);
+      sel = null;
+      if (done === pairs.length) finish();
+    } else {
+      mistakes++; oops();
+      const a = sel; a.classList.add('bad'); t.classList.add('bad');
+      setTimeout(() => { a.classList.remove('bad'); t.classList.remove('bad'); a.classList.remove('sel'); }, 500);
+      sel = null;
+    }
+  };
+  shuffle(pairs).forEach(p => {
+    const b = el('button', 'opt', p.l);
+    b.dataset.id = String(p.id);
+    b.onclick = () => onLeft(b, p);
+    colL.append(b);
+  });
+  shuffle(pairs).forEach(p => {
+    const b = el('button', 'opt', p.r);
+    b.dataset.id = String(p.id);
+    b.onclick = () => onRight(b, p);
+    colR.append(b);
+  });
+  wrap.append(colL, colR);
+  app.append(wrap);
+}
+
 /* ================= STARS ================= */
 function progAll(){ return LS.get('kids-prog', {}); }
-function bestOf(subId, modeId){ return progAll()[subId + '.' + modeId] || 0; }
+function progKey(subId, modeId){ return (curClass === 'kg2' ? 'kg2.' : '') + subId + '.' + modeId; }
+function bestOf(subId, modeId){ return progAll()[progKey(subId, modeId)] || 0; }
 function saveBest(subId, modeId, stars){
-  const p = progAll(), k = subId + '.' + modeId;
+  const p = progAll(), k = progKey(subId, modeId);
   p[k] = Math.max(p[k] || 0, stars);
   LS.set('kids-prog', p);
 }
-function subTotal(subId){ return MODES[subId].reduce((s, m) => s + bestOf(subId, m.id), 0); }
+function subTotal(subId){ return modesFor(subId).reduce((s, m) => s + bestOf(subId, m.id), 0); }
 
 /* ================= VIEWS ================= */
 function setTitle(t){ $('#title').textContent = t; }
@@ -368,7 +751,7 @@ function renderClass(){
     const b = el('button', 'tile' + (c.active ? '' : ' soon'),
       '<div class="emo">' + (c.active ? '🧸' : '🔒') + '</div><div class="big" style="font-size:1.25rem">' + c.name + '</div><div class="small">' + (c.active ? 'Abhi shuru karo' : 'Coming Soon') + '</div>');
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-    if (c.active) b.onclick = () => { tap(); renderSubjects(); };
+    if (c.active) b.onclick = () => { tap(); curClass = c.id; renderSubjects(); };
     else b.disabled = true;
     g.append(b);
   });
@@ -377,9 +760,9 @@ function renderClass(){
 
 function renderSubjects(){
   setView('subject'); setTitle('Subject chuno');
-  app.innerHTML = '<p class="sub">Kindergarten · Subject chuno</p>';
+  app.innerHTML = '<p class="sub">' + (curClass === 'kg2' ? 'KG-2' : 'KG 1') + ' · Subject chuno</p>';
   const g = el('div', 'grid');
-  SUBJECTS.forEach(s => {
+  (curClass === 'kg2' ? SUBJECTS_KG2 : SUBJECTS).forEach(s => {
     const b = el('button', 'tile', '<div class="emo">' + s.emo + '</div><div class="big" style="font-size:1.3rem">' + s.name + '</div><div class="small">⭐ ' + subTotal(s.id) + '</div>');
     b.style.setProperty('--c', s.color);
     b.onclick = () => { tap(); curSub = s; renderModes(); };
@@ -392,7 +775,7 @@ function renderModes(){
   setView('mode'); setTitle(curSub.name + ' · Mode chuno');
   app.innerHTML = '<p class="sub">' + curSub.name + ' ke modes</p>';
   const g = el('div', 'grid');
-  MODES[curSub.id].forEach((m, i) => {
+  modesFor(curSub.id).forEach((m, i) => {
     const st = bestOf(curSub.id, m.id);
     const b = el('button', 'tile', '<div class="emo">' + m.emo + '</div><div class="big" style="font-size:1.1rem">' + m.name + '</div><div class="small">' + (st ? '⭐'.repeat(st) : (m.type === 'quiz' ? 'Abhi nahi khela' : 'Padho aur suno')) + '</div>');
     b.style.setProperty('--c', TILE_COLORS[(i + 2) % TILE_COLORS.length]);
@@ -403,16 +786,24 @@ function renderModes(){
 }
 
 function startMode(){
-  if (curMode.type === 'table'){ renderTables(); }
+  if (curMode.type === 'link'){ location.href = curMode.href; return; }
+  if (curMode.type === 'match'){ renderMatch(curMode.kind); return; }
+  if (curMode.type === 'words'){ renderWords(); return; }
+  if (curMode.type === 'sentence'){ renderSentences(); return; }
+  if (curMode.type === 'pcards') renderPictures();
+  else if (curMode.type === 'table2') renderTables2();
+  else if (curMode.type === 'calc') renderCalc();
+  else if (curMode.type === 'table'){ renderTables(); }
   else if (curMode.type === 'barakhadi'){ renderBarakhadi(); }
   else if (curMode.type === 'cards'){ renderCards(); }
   else if (curMode.type === 'book'){ renderBook(); }
-  else { startQuiz(); }
+  else { renderModes(); }
 }
 
 /* ================= CARD MODE (grid of tiles, tap to hear) ================= */
 let mathTabSel = 0;
 function cardsFor(){
+  if (curClass === 'kg2') return kg2Cards();
   const k = curSub.id + '.' + curMode.id;
   if (k === 'english.abc') return EN_ABC.map(([L, w, e]) => ({ big:L, sub:w + '<br><span class="hi">' + (EN_TR[w] || '') + '</span>', emo:e, say:L + ' for ' + w, lang:'en-US' }));
   if (k === 'maths.learn'){
@@ -428,7 +819,7 @@ function renderCards(){
   setView('cards'); setTitle(curSub.name + ' · ' + curMode.name);
   app.innerHTML = '';
   saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
-  if (curSub.id === 'maths'){
+  if (curSub.id === 'maths' && curClass !== 'kg2'){
     const chips = el('div', 'chips');
     for (let i = 0; i < 10; i++){
       const c = el('button', 'chip' + (i === mathTab ? ' on' : ''), (i * 10 + 1) + '–' + (i * 10 + 10));
@@ -450,8 +841,8 @@ function renderCards(){
 
 /* ================= PICTURE BOOK (letter + picture + word, read aloud) ================= */
 function bookItems(){
+  if (curClass === 'kg2'){ const kb = kg2BookItems(); if (kb) return kb; }
   const k = curSub.id + '.' + curMode.id;
-  if (k === 'english.vowels') return EN_VOWELS;
   if (k === 'hindi.intro') return HI_INTRO;
   if (k === 'hindi.matra') return MATRAS.map(o => ({ big:o.ex, rom:o.rom, word:o.w + ' <span class="hi">· ' + o.en + '</span>', emo:'', say:o.ex + ' से ' + o.w, lang:'hi-IN', note:o.nm + ': ' + o.pl + '\nउदाहरण: ' + o.use }));
   if (k === 'english.book') return EN_ABC.map(([L, w, e]) => ({ big:L, rom:'', word:w + ' <span class="hi">· ' + (EN_TR[w] || '') + '</span>', emo:e, say:L + ' for ' + w, lang:'en-US' }));
@@ -481,14 +872,14 @@ function renderBook(){
   function show(i, speak){
     bookIdx = (i + items.length) % items.length;
     const it = items[bookIdx];
-    L.textContent = it.big; R.textContent = it.rom || ''; E.textContent = it.emo; W.innerHTML = it.word;
+    L.textContent = it.big; R.textContent = it.rom || ''; E.innerHTML = it.emo; W.innerHTML = it.word;
     H.textContent = it.note || 'Tap karo, phir se sunai dega';
     cnt.textContent = (bookIdx + 1) + ' / ' + items.length;
     [...dots.children].forEach((d, j) => d.classList.toggle('on', j === bookIdx));
     card.classList.remove('pulse'); void card.offsetWidth; card.classList.add('pulse');
-    if (speak) say(it.say, it.lang);
+    if (speak){ if (it.seq) sayQueue(it.seq); else say(it.say, it.lang); }
   }
-  card.onclick = () => { const it = items[bookIdx]; say(it.say, it.lang); };
+  card.onclick = () => { const it = items[bookIdx]; if (it.seq) sayQueue(it.seq); else say(it.say, it.lang); };
   prev.onclick = () => { tap(); show(bookIdx - 1, true); };
   next.onclick = () => { tap(); show(bookIdx + 1, true); };
 
@@ -557,133 +948,6 @@ function renderTables(){
   }
   app.append(g);
   app.append(el('p', 'sub', 'Kisi bhi tile par tap karo, English aur Hindi dono mein sunai dega.'));
-}
-
-/* ================= QUIZ MODES ================= */
-function makeQuestion(){
-  const k = curSub.id + '.' + curMode.id;
-  const opt = (t, ok) => ({ t, ok: !!ok });
-
-  if (k === 'english.sound'){
-    const target = pick(EN_ABC);
-    const others = shuffle(EN_ABC.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
-    return { visual:'🔊', prompt:'Sun kar sahi letter chuno', say:{ text:target[0], lang:'en-US' }, opts: shuffle([opt(target[0], true), ...others.map(l => opt(l))]) };
-  }
-  if (k === 'english.missing'){
-    const w = pick(EN_3), idx = rnd(0, 2);
-    const shown = w.split('').map((c, i) => i === idx ? '_' : c).join(' ');
-    const others = shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(c => c !== w[idx])).slice(0, 2);
-    return { visual:'', prompt: shown, opts: shuffle([opt(w[idx], true), ...others.map(c => opt(c))]) };
-  }
-  if (k === 'hindi.sound'){
-    const pool = HI_SWAR.concat(HI_VYAN);
-    const target = pick(pool);
-    const others = shuffle(pool.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
-    return { visual:'🔊', prompt:'Sun kar sahi akshar chuno', say:{ text:target[0], lang:'hi-IN' }, opts: shuffle([opt(target[0], true), ...others.map(s => opt(s))]) };
-  }
-  if (k === 'hindi.missing'){
-    const idx = rnd(1, SWAR_SEQ.length - 2);
-    const shown = SWAR_SEQ.map((s, i) => i === idx ? '_' : s).join(' ');
-    const others = shuffle(SWAR_SEQ.filter((s, i) => i !== idx)).slice(0, 2);
-    return { visual:'', prompt: shown, opts: shuffle([opt(SWAR_SEQ[idx], true), ...others.map(s => opt(s))]) };
-  }
-  if (k === 'maths.count'){
-    const n = rnd(1, 10);
-    const others = shuffle([1,2,3,4,5,6,7,8,9,10].filter(x => x !== n)).slice(0, 3);
-    return { visual:'🍎'.repeat(n), prompt:'Kitne 🍎 hain?', opts: shuffle([opt(String(n), true), ...others.map(x => opt(String(x)))]) };
-  }
-  if (k === 'maths.missing'){
-    const s = rnd(1, 97), seq = [s, s + 1, s + 2], idx = rnd(0, 2);
-    const shown = seq.map((v, i) => i === idx ? '_' : v).join(' , ');
-    const pool = [s - 2, s - 1, s + 3, s + 4].filter(v => v >= 1 && v <= 100);
-    const others = shuffle(pool).slice(0, 2);
-    return { visual:'', prompt: shown, opts: shuffle([opt(String(seq[idx]), true), ...others.map(v => opt(String(v)))]) };
-  }
-  if (k === 'maths.beforeafter'){
-    const n = rnd(2, 99), before = Math.random() < 0.5;
-    const correct = before ? n - 1 : n + 1;
-    let pool = [n - 3, n - 2, n + 2, n + 3, n - 1, n + 1].filter(v => v >= 1 && v <= 100 && v !== correct && v !== n);
-    const others = shuffle(pool).slice(0, 2);
-    return { visual:String(n),
-      prompt: before ? (n + ' से पहले कौन सा? / Which comes before ' + n + '?') : (n + ' के बाद कौन सा? / Which comes after ' + n + '?'),
-      opts: shuffle([opt(String(correct), true), ...others.map(v => opt(String(v)))]) };
-  }
-  return { visual:'', prompt:'', opts:[] };
-}
-
-function startQuiz(){
-  setView('quiz'); setTitle(curSub.name + ' · ' + curMode.name);
-  session = { i:0, total:10, correct:0, firstTry:true, q:null };
-  nextQuestion();
-}
-function nextQuestion(){
-  if (session.i >= session.total){ finishQuiz(); return; }
-  session.q = makeQuestion();
-  session.firstTry = true;
-  renderQuestion();
-  if (session.q.say) say(session.q.say.text, session.q.say.lang);
-}
-function renderQuestion(){
-  const q = session.q;
-  app.innerHTML = '';
-  const pr = el('div', 'progress');
-  pr.append(el('i'));
-  pr.firstChild.style.width = (session.i / session.total * 100) + '%';
-  app.append(pr);
-
-  const card = el('div', 'qcard');
-  if (q.visual) card.append(el('div', 'visual', q.visual));
-  card.append(el('div', 'prompt', q.prompt));
-  if (q.say){
-    const rp = el('button', 'replay', '🔊 Phir se sunao');
-    rp.onclick = () => say(q.say.text, q.say.lang);
-    card.append(rp);
-  }
-  app.append(card);
-
-  const og = el('div', 'opts');
-  q.opts.forEach(o => {
-    const b = el('button', 'opt', o.t);
-    b.onclick = () => answer(b, card, o);
-    og.append(b);
-  });
-  app.append(og);
-}
-function answer(btn, card, o){
-  if (btn.disabled) return;
-  if (o.ok){
-    btn.classList.add('ok');
-    chime();
-    if (session.firstTry) session.correct++;
-    session.i++;
-    document.querySelectorAll('.opt').forEach(b => b.disabled = true);
-    setTimeout(nextQuestion, 900);
-  } else {
-    btn.classList.add('bad');
-    btn.disabled = true;
-    oops();
-    session.firstTry = false;
-    if (!calm){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
-  }
-}
-function finishQuiz(){
-  const c = session.correct, stars = c >= 9 ? 3 : c >= 6 ? 2 : 1;
-  saveBest(curSub.id, curMode.id, stars);
-  chime();
-  setTitle(curSub.name + ' · Result');
-  app.innerHTML = '';
-  const box = el('div', 'qcard result');
-  box.append(el('div', 'stars', '⭐'.repeat(stars)));
-  box.append(el('p', '', 'Sahi jawab: ' + c + ' / ' + session.total));
-  const row = el('div', 'btnrow');
-  const again = el('button', 'btn', 'Phir se khelo');
-  again.onclick = () => startQuiz();
-  const back = el('button', 'btn alt', 'Modes par jao');
-  back.onclick = () => renderModes();
-  row.append(again, back);
-  box.append(row);
-  app.append(box);
-  setView('result');
 }
 
 /* ================= TOP BAR ================= */
