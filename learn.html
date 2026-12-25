@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kids Learn · Kindergarten</title>
-<meta name="description" content="Kindergarten learning: English, Hindi, Maths and Sanskrit with sounds, stars and calm mode.">
+<meta name="description" content="Kindergarten learning: English, Hindi and Maths with picture books, sounds, stars and calm mode.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
@@ -14,11 +14,11 @@ body.calm{background:#f5f3ea}
 body.calm .tile:hover,body.calm .tile:active{transform:none}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:2px solid #f1e7d0}
-.top .title{flex:1;font-weight:800;font-size:1.1rem;color:#334155;text-align:center}
-.icon{width:48px;height:48px;border-radius:16px;border:2px solid #e7dcc3;background:#fff;font-size:1.3rem;cursor:pointer;flex:none}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#fff;border-bottom:2px solid #f1e7d0}
+.top .title{flex:1;min-width:0;font-weight:800;font-size:1rem;color:#334155;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon{width:44px;height:44px;border-radius:14px;border:2px solid #e7dcc3;background:#fff;font-size:1.2rem;cursor:pointer;flex:none}
 .icon:active{transform:scale(.92)}
-.homelink{font-size:.9rem;color:#2563eb;text-decoration:none;font-weight:700;padding:0 6px}
+.icon.off{opacity:.55}
 
 main{padding:16px;max-width:760px;margin:0 auto}
 .sub{color:#64748b;margin:4px 0 14px;font-size:1rem}
@@ -33,7 +33,6 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .tile .small{font-size:.95rem;color:#475569}
 .tile.soon{opacity:.6;cursor:not-allowed;background:#eef2f7}
 .tile.soon:hover{transform:none}
-.badge{position:absolute;top:6px;right:8px;font-size:.8rem;font-weight:800;color:#92400e}
 .pulse{animation:pulse .35s ease}
 @keyframes pulse{50%{transform:scale(1.06)}}
 
@@ -42,6 +41,22 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #e7dcc3;background:#fff;font:inherit;font-weight:700;cursor:pointer}
 .chip.on{background:#fde68a;border-color:#f59e0b}
+
+/* picture book */
+.book{background:var(--c,#dbeafe);border-radius:32px;padding:18px 12px 22px;text-align:center;box-shadow:0 10px 24px rgba(15,23,42,.1);min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;user-select:none;touch-action:pan-y}
+.book.pulse{animation:pulse .35s ease}
+.bletter{font-size:clamp(5rem,28vw,9rem);font-weight:900;line-height:1;color:#1e3a8a}
+.bemo{font-size:clamp(4rem,20vw,6.5rem);line-height:1.2}
+.bword{font-size:clamp(1.6rem,7vw,2.4rem);font-weight:800;color:#334155}
+.bhint{font-size:.95rem;color:#475569;margin-top:6px}
+.bnav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.bnav button{width:64px;height:64px;border-radius:50%;border:3px solid #e7dcc3;background:#fff;font-size:2rem;cursor:pointer;font-weight:800}
+.bnav button:active{transform:scale(.92)}
+.bnav button:disabled{opacity:.35}
+.bcount{font-weight:800;color:#475569;font-size:1.05rem}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:10px;max-width:340px;margin-left:auto;margin-right:auto}
+.dots i{width:9px;height:9px;border-radius:50%;background:#cbd5e1}
+.dots i.on{background:#2563eb}
 
 /* quiz */
 .progress{height:14px;background:#f1e7d0;border-radius:999px;overflow:hidden;margin-bottom:14px}
@@ -65,10 +80,8 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .btn{min-height:52px;padding:0 22px;border-radius:16px;border:none;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;background:#fde68a;color:#78350f}
 .btn.alt{background:#dbeafe;color:#1e3a8a}
 
-/* calm: softer look, no motion */
-body.calm .tile,body.calm .opt{box-shadow:none}
-body.calm .qcard.shake{animation:none}
-body.calm .pulse{animation:none}
+body.calm .tile,body.calm .opt,body.calm .book{box-shadow:none}
+body.calm .qcard.shake,body.calm .pulse{animation:none}
 </style>
 </head>
 <body>
@@ -76,8 +89,9 @@ body.calm .pulse{animation:none}
 <header class="top">
   <button class="icon" id="backBtn" aria-label="Back">←</button>
   <div class="title" id="title">Class chuno</div>
-  <button class="icon" id="soundBtn" aria-label="Sound on off">🔊</button>
-  <button class="icon" id="calmBtn" aria-label="Calm mode">🌙</button>
+  <button class="icon" id="musicBtn" aria-label="Music on off" title="Music">🎵</button>
+  <button class="icon" id="soundBtn" aria-label="Sound on off" title="Sound">🔊</button>
+  <button class="icon" id="calmBtn" aria-label="Calm mode" title="Calm mode">🌙</button>
 </header>
 
 <main id="app"></main>
@@ -85,6 +99,13 @@ body.calm .pulse{animation:none}
 <script>
 (function(){
 'use strict';
+
+/* =====================================================================
+   SETTINGS
+   MUSIC_URL: agar aap apna copyright-free mp3 file rakhna chahte ho (jaise music/kids.mp3),
+   to yahan uska naam likho. Khaali chhodne par built-in gentle melody chalegi.
+   ===================================================================== */
+const MUSIC_URL = '';
 
 /* ================= HELPERS ================= */
 const $ = s => document.querySelector(s);
@@ -100,29 +121,60 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 let soundOn = LS.get('kids-sound', true);
 let calm = LS.get('kids-calm', false);
-let view = 'class', curSub = null, curMode = null, mathTab = 0, session = null;
+let musicOn = LS.get('kids-music', false);
+let view = 'class', curSub = null, curMode = null, mathTab = 0, session = null, bookIdx = 0;
 
-/* ================= AUDIO (Web Audio chime / soft tone) ================= */
+/* ================= AUDIO: chime / soft tones ================= */
 let actx = null;
+function ctx(){ try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); return actx; }catch(e){ return null; } }
 function tone(freqs, dur, type, vol){
   if (!soundOn) return;
-  try{
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    freqs.forEach((f, i) => {
-      const o = actx.createOscillator(), g = actx.createGain();
-      const t = actx.currentTime + i * 0.13;
-      o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(actx.destination);
-      o.start(t); o.stop(t + dur + 0.05);
-    });
-  }catch(e){}
+  const c = ctx(); if (!c) return;
+  freqs.forEach((f, i) => {
+    const o = c.createOscillator(), g = c.createGain();
+    const t = c.currentTime + i * 0.13;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  });
 }
-const chime = () => tone([523.25, 659.25, 783.99], 0.4, 'sine', 0.12);   // correct
-const oops  = () => tone([196, 174.6], 0.3, 'triangle', 0.05);           // soft, not harsh
+const chime = () => tone([523.25, 659.25, 783.99], 0.4, 'sine', 0.12);
+const oops  = () => tone([196, 174.6], 0.3, 'triangle', 0.05);
 const tap   = () => tone([660], 0.15, 'sine', 0.05);
+
+/* ================= BACKGROUND MUSIC (original, copyright-free) ================= */
+let musicTimer = null, musicAudio = null;
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33,
+               523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440, 523.25];
+function startMusic(){
+  if (!musicOn) return;
+  if (MUSIC_URL){
+    if (!musicAudio){ musicAudio = new Audio(MUSIC_URL); musicAudio.loop = true; musicAudio.volume = 0.25; }
+    musicAudio.play().catch(() => {});
+    return;
+  }
+  if (musicTimer) return;
+  let i = 0;
+  musicTimer = setInterval(() => {
+    if (!musicOn) return;
+    const c = ctx(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    const t = c.currentTime;
+    o.type = 'sine'; o.frequency.value = NOTES[i % NOTES.length]; i++;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.035, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + 0.6);
+  }, 450);
+}
+function stopMusic(){
+  if (musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+  if (musicAudio) musicAudio.pause();
+}
 
 /* ================= SPEECH ================= */
 function say(text, lang){
@@ -138,35 +190,28 @@ function say(text, lang){
 
 /* ================= DATA ================= */
 const SUBJECTS = [
-  { id:'english', name:'English',  emo:'🔤', color:'#dbeafe' },
-  { id:'hindi',   name:'Hindi',    emo:'अ',  color:'#fde68a' },
-  { id:'maths',   name:'Maths',    emo:'🔢', color:'#dcfce7' },
-  { id:'sanskrit',name:'Sanskrit', emo:'🕉️', color:'#fbcfe8' }
+  { id:'english', name:'English', emo:'🔤', color:'#dbeafe' },
+  { id:'hindi',   name:'Hindi',   emo:'अ',  color:'#fde68a' },
+  { id:'maths',   name:'Maths',   emo:'🔢', color:'#dcfce7' }
 ];
 const MODES = {
   english: [
     { id:'abc',     name:'A–Z Cards',       type:'cards', emo:'🅰️' },
-    { id:'photo',   name:'Photo to Word',   type:'quiz',  emo:'🖼️' },
+    { id:'book',    name:'Picture Book',    type:'book',  emo:'📖' },
     { id:'sound',   name:'Sound to Letter', type:'quiz',  emo:'🔊' },
     { id:'missing', name:'Missing Letter',  type:'quiz',  emo:'❓' }
   ],
   hindi: [
-    { id:'swar',    name:'Swar Cards',      type:'cards', emo:'अ' },
-    { id:'photo',   name:'Photo to Letter', type:'quiz',  emo:'🖼️' },
-    { id:'sound',   name:'Sound to Letter', type:'quiz',  emo:'🔊' },
-    { id:'missing', name:'Missing Swar',    type:'quiz',  emo:'❓' }
+    { id:'swar-book', name:'स्वर पुस्तक',   type:'book',  emo:'📖' },
+    { id:'vyan-book', name:'व्यंजन पुस्तक', type:'book',  emo:'📕' },
+    { id:'sound',     name:'Sound to Letter', type:'quiz', emo:'🔊' },
+    { id:'missing',   name:'Missing Swar',    type:'quiz', emo:'❓' }
   ],
   maths: [
-    { id:'learn',   name:'1–100 Learn',     type:'cards', emo:'💯' },
-    { id:'count',   name:'Count Objects',   type:'quiz',  emo:'🍎' },
-    { id:'missing', name:'Missing Number',  type:'quiz',  emo:'❓' },
-    { id:'bigsmall',name:'Big vs Small',    type:'quiz',  emo:'⚖️' }
-  ],
-  sanskrit: [
-    { id:'learn',   name:'Learn Words',     type:'cards', emo:'📖' },
-    { id:'photo',   name:'Photo to Word',   type:'quiz',  emo:'🖼️' },
-    { id:'match',   name:'Match Meaning',   type:'quiz',  emo:'🔗' },
-    { id:'greet',   name:'Greetings',       type:'cards', emo:'🙏' }
+    { id:'learn',    name:'1–100 Learn',    type:'cards', emo:'💯' },
+    { id:'count',    name:'Count Objects',  type:'quiz',  emo:'🍎' },
+    { id:'missing',  name:'Missing Number', type:'quiz',  emo:'❓' },
+    { id:'bigsmall', name:'Big vs Small',   type:'quiz',  emo:'⚖️' }
   ]
 };
 const CLASSES = [
@@ -186,22 +231,21 @@ const EN_ABC = [
   ['Y','Yo-yo','🪀'],['Z','Zebra','🦓']
 ];
 const EN_3 = ['CAT','DOG','SUN','BED','PIG','HAT','MAP','CUP','BUS','FAN','JAM','RED','TOP','BOX','PEN','BEE'];
+
+// स्वर (vowels): letter, word, picture
 const HI_SWAR = [
   ['अ','अनार','🍎'],['आ','आम','🥭'],['इ','इमली','🍬'],['ई','ईख','🎋'],['उ','उल्लू','🦉'],['ऊ','ऊन','🧶'],
   ['ए','एड़ी','🦶'],['ऐ','ऐनक','👓'],['ओ','ओखली','🥣'],['औ','औरत','👩'],['अं','अंगूर','🍇'],['अः','दुःख','😔']
 ];
-const SA = [
-  { w:'सूर्यः', hi:'सूरज', en:'Sun', emo:'☀️' },
-  { w:'चन्द्रः', hi:'चाँद', en:'Moon', emo:'🌙' },
-  { w:'जलम्', hi:'पानी', en:'Water', emo:'💧' },
-  { w:'पुष्पम्', hi:'फूल', en:'Flower', emo:'🌸' },
-  { w:'नेत्रम्', hi:'आँख', en:'Eye', emo:'👁️' },
-  { w:'हस्तः', hi:'हाथ', en:'Hand', emo:'✋' }
-];
-const GREET = [
-  { w:'नमस्ते', m:'नमस्कार (Hello)', emo:'🙏' },
-  { w:'आगच्छतु', m:'स्वागत है (Please come)', emo:'🚪' },
-  { w:'तिष्ठतु', m:'रुकिए (Please wait)', emo:'✋' }
+// व्यंजन (consonants): letter, word, picture
+const HI_VYAN = [
+  ['क','कमल','🌸'],['ख','खरगोश','🐇'],['ग','गमला','🪴'],['घ','घड़ी','⏰'],
+  ['च','चम्मच','🥄'],['छ','छतरी','☂️'],['ज','जहाज','🚢'],['झ','झंडा','🚩'],
+  ['ट','टमाटर','🍅'],['ठ','ठेला','🛒'],['ड','डमरू','🥁'],['ढ','ढाल','🛡️'],
+  ['त','तरबूज','🍉'],['थ','थाली','🍽️'],['द','दीया','🪔'],['ध','धनुष','🏹'],['न','नल','🚰'],
+  ['प','पतंग','🪁'],['फ','फल','🍌'],['ब','बंदर','🐵'],['भ','भालू','🐻'],['म','मछली','🐟'],
+  ['य','याक','🐃'],['र','रथ','🛺'],['ल','लड्डू','🍬'],['व','वन','🌲'],['श','शेर','🦁'],
+  ['स','सेब','🍎'],['ह','हाथी','🐘']
 ];
 const SWAR_SEQ = ['अ','आ','इ','ई','उ','ऊ','ए','ऐ','ओ','औ'];
 
@@ -213,21 +257,19 @@ function saveBest(subId, modeId, stars){
   p[k] = Math.max(p[k] || 0, stars);
   LS.set('kids-prog', p);
 }
-function subTotal(subId){
-  return MODES[subId].reduce((s, m) => s + bestOf(subId, m.id), 0);
-}
+function subTotal(subId){ return MODES[subId].reduce((s, m) => s + bestOf(subId, m.id), 0); }
 
-/* ================= VIEW HELPERS ================= */
+/* ================= VIEWS ================= */
 function setTitle(t){ $('#title').textContent = t; }
 function setView(v){ view = v; window.scrollTo(0, 0); }
 
-/* ================= CLASS -> SUBJECT -> MODE ================= */
 function renderClass(){
   setView('class'); setTitle('Class chuno');
   app.innerHTML = '<p class="sub">Kaun si class ke bachche ke liye?</p>';
   const g = el('div', 'grid');
   CLASSES.forEach((c, i) => {
-    const b = el('button', 'tile' + (c.active ? '' : ' soon'), '<div class="emo">' + (c.active ? '🧸' : '🔒') + '</div><div class="big" style="font-size:1.25rem">' + c.name + '</div><div class="small">' + (c.active ? 'Abhi shuru karo' : 'Coming Soon') + '</div>');
+    const b = el('button', 'tile' + (c.active ? '' : ' soon'),
+      '<div class="emo">' + (c.active ? '🧸' : '🔒') + '</div><div class="big" style="font-size:1.25rem">' + c.name + '</div><div class="small">' + (c.active ? 'Abhi shuru karo' : 'Coming Soon') + '</div>');
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
     if (c.active) b.onclick = () => { tap(); renderSubjects(); };
     else b.disabled = true;
@@ -240,7 +282,7 @@ function renderSubjects(){
   setView('subject'); setTitle('Subject chuno');
   app.innerHTML = '<p class="sub">Kindergarten · Subject chuno</p>';
   const g = el('div', 'grid');
-  SUBJECTS.forEach((s, i) => {
+  SUBJECTS.forEach(s => {
     const b = el('button', 'tile', '<div class="emo">' + s.emo + '</div><div class="big" style="font-size:1.3rem">' + s.name + '</div><div class="small">⭐ ' + subTotal(s.id) + '</div>');
     b.style.setProperty('--c', s.color);
     b.onclick = () => { tap(); curSub = s; renderModes(); };
@@ -255,7 +297,7 @@ function renderModes(){
   const g = el('div', 'grid');
   MODES[curSub.id].forEach((m, i) => {
     const st = bestOf(curSub.id, m.id);
-    const b = el('button', 'tile', '<div class="emo">' + m.emo + '</div><div class="big" style="font-size:1.1rem">' + m.name + '</div><div class="small">' + (st ? '⭐'.repeat(st) : 'Abhi nahi khela') + '</div>');
+    const b = el('button', 'tile', '<div class="emo">' + m.emo + '</div><div class="big" style="font-size:1.1rem">' + m.name + '</div><div class="small">' + (st ? '⭐'.repeat(st) : (m.type === 'quiz' ? 'Abhi nahi khela' : 'Padho aur suno')) + '</div>');
     b.style.setProperty('--c', TILE_COLORS[(i + 2) % TILE_COLORS.length]);
     b.onclick = () => { tap(); curMode = m; startMode(); };
     g.append(b);
@@ -264,19 +306,16 @@ function renderModes(){
 }
 
 function startMode(){
-  if (curMode.type === 'cards'){
-    saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
-    renderCards();
-  } else {
-    startQuiz();
-  }
+  if (curMode.type === 'cards'){ renderCards(); }
+  else if (curMode.type === 'book'){ renderBook(); }
+  else { startQuiz(); }
 }
 
-/* ================= CARD MODES (learn / cards) ================= */
+/* ================= CARD MODE (grid of tiles, tap to hear) ================= */
+let mathTabSel = 0;
 function cardsFor(){
   const k = curSub.id + '.' + curMode.id;
-  if (k === 'english.abc') return EN_ABC.map(([L, w, e]) => ({ big:L, sub:w, emo:e, say:L + '. ' + w, lang:'en-US' }));
-  if (k === 'hindi.swar') return HI_SWAR.map(([s, w, e]) => ({ big:s, sub:w, emo:e, say:w, lang:'hi-IN' }));
+  if (k === 'english.abc') return EN_ABC.map(([L, w, e]) => ({ big:L, sub:w, emo:e, say:L + ' for ' + w, lang:'en-US' }));
   if (k === 'maths.learn'){
     const start = mathTab * 10 + 1;
     return Array.from({ length:10 }, (_, i) => {
@@ -284,15 +323,13 @@ function cardsFor(){
       return { big:String(n), sub:n <= 10 ? '🔵'.repeat(n) : '', emo:'', say:String(n), lang:'en-US' };
     });
   }
-  if (k === 'sanskrit.learn') return SA.map(o => ({ big:o.w, sub:o.hi + ' · ' + o.en, emo:o.emo, say:o.w, lang:'hi-IN' }));
-  if (k === 'sanskrit.greet') return GREET.map(o => ({ big:o.w, sub:o.m, emo:o.emo, say:o.w, lang:'hi-IN' }));
   return [];
 }
-
 function renderCards(){
   setView('cards'); setTitle(curSub.name + ' · ' + curMode.name);
   app.innerHTML = '';
-  if (curSub.id === 'maths' && curMode.id === 'learn'){
+  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
+  if (curSub.id === 'maths'){
     const chips = el('div', 'chips');
     for (let i = 0; i < 10; i++){
       const c = el('button', 'chip' + (i === mathTab ? ' on' : ''), (i * 10 + 1) + '–' + (i * 10 + 10));
@@ -312,16 +349,60 @@ function renderCards(){
   app.append(g);
 }
 
+/* ================= PICTURE BOOK (letter + picture + word, read aloud) ================= */
+function bookItems(){
+  const k = curSub.id + '.' + curMode.id;
+  if (k === 'english.book') return EN_ABC.map(([L, w, e]) => ({ big:L, word:w, emo:e, say:L + ' for ' + w, lang:'en-US' }));
+  if (k === 'hindi.swar-book') return HI_SWAR.map(([s, w, e]) => ({ big:s, word:w, emo:e, say:s + ' से ' + w, lang:'hi-IN' }));
+  if (k === 'hindi.vyan-book') return HI_VYAN.map(([s, w, e]) => ({ big:s, word:w, emo:e, say:s + ' से ' + w, lang:'hi-IN' }));
+  return [];
+}
+function renderBook(){
+  setView('book'); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  const items = bookItems();
+  bookIdx = 0;
+  const card = el('div', 'book');
+  const L = el('div', 'bletter'), E = el('div', 'bemo'), W = el('div', 'bword'), H = el('div', 'bhint', 'Tap karo, phir se sunai dega');
+  card.append(L, E, W, H);
+
+  const nav = el('div', 'bnav');
+  const prev = el('button', '', '‹'), next = el('button', '', '›');
+  const cnt = el('div', 'bcount');
+  nav.append(prev, cnt, next);
+
+  const dots = el('div', 'dots');
+  items.forEach((_, i) => dots.append(el('i')));
+
+  function show(i, speak){
+    bookIdx = (i + items.length) % items.length;
+    const it = items[bookIdx];
+    L.textContent = it.big; E.textContent = it.emo; W.textContent = it.word;
+    cnt.textContent = (bookIdx + 1) + ' / ' + items.length;
+    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === bookIdx));
+    card.classList.remove('pulse'); void card.offsetWidth; card.classList.add('pulse');
+    if (speak) say(it.say, it.lang);
+  }
+  card.onclick = () => { const it = items[bookIdx]; say(it.say, it.lang); };
+  prev.onclick = () => { tap(); show(bookIdx - 1, true); };
+  next.onclick = () => { tap(); show(bookIdx + 1, true); };
+
+  let sx = 0;
+  card.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive:true });
+  card.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 50){ show(bookIdx + (dx < 0 ? 1 : -1), true); }
+  });
+
+  app.append(card, nav, dots);
+  show(0, true);
+}
+
 /* ================= QUIZ MODES ================= */
 function makeQuestion(){
   const k = curSub.id + '.' + curMode.id;
   const opt = (t, ok) => ({ t, ok: !!ok });
 
-  if (k === 'english.photo'){
-    const target = pick(EN_ABC);
-    const others = shuffle(EN_ABC.filter(x => x !== target)).slice(0, 2).map(x => x[1]);
-    return { visual: target[2], prompt: 'Ye kya hai?', opts: shuffle([opt(target[1], true), ...others.map(w => opt(w))]) };
-  }
   if (k === 'english.sound'){
     const target = pick(EN_ABC);
     const others = shuffle(EN_ABC.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
@@ -333,15 +414,11 @@ function makeQuestion(){
     const others = shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(c => c !== w[idx])).slice(0, 2);
     return { visual:'', prompt: shown, opts: shuffle([opt(w[idx], true), ...others.map(c => opt(c))]) };
   }
-  if (k === 'hindi.photo'){
-    const target = pick(HI_SWAR);
-    const others = shuffle(HI_SWAR.filter(x => x !== target)).slice(0, 2).map(x => x[0]);
-    return { visual: target[2], prompt: 'Ye kaun sa swar hai?', opts: shuffle([opt(target[0], true), ...others.map(s => opt(s))]) };
-  }
   if (k === 'hindi.sound'){
-    const target = pick(HI_SWAR);
-    const others = shuffle(HI_SWAR.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
-    return { visual:'🔊', prompt:'Sun kar sahi swar chuno', say:{ text:target[1], lang:'hi-IN' }, opts: shuffle([opt(target[0], true), ...others.map(s => opt(s))]) };
+    const pool = HI_SWAR.concat(HI_VYAN);
+    const target = pick(pool);
+    const others = shuffle(pool.filter(x => x !== target)).slice(0, 3).map(x => x[0]);
+    return { visual:'🔊', prompt:'Sun kar sahi akshar chuno', say:{ text:target[0], lang:'hi-IN' }, opts: shuffle([opt(target[0], true), ...others.map(s => opt(s))]) };
   }
   if (k === 'hindi.missing'){
     const idx = rnd(1, SWAR_SEQ.length - 2);
@@ -368,16 +445,6 @@ function makeQuestion(){
     const correct = wantBig ? Math.max(a, b) : Math.min(a, b);
     return { visual:'', prompt: wantBig ? 'Bada number chuno' : 'Chhota number chuno', opts: shuffle([opt(String(a), a === correct), opt(String(b), b === correct)]) };
   }
-  if (k === 'sanskrit.photo'){
-    const target = pick(SA);
-    const others = shuffle(SA.filter(x => x !== target)).slice(0, 2).map(x => x.w);
-    return { visual: target.emo, prompt:'Ye Sanskrit mein kya hai?', opts: shuffle([opt(target.w, true), ...others.map(w => opt(w))]) };
-  }
-  if (k === 'sanskrit.match'){
-    const target = pick(SA);
-    const others = shuffle(SA.filter(x => x !== target)).slice(0, 2).map(x => x.w);
-    return { visual: target.emo, prompt: '"' + target.hi + ' / ' + target.en + '" ka Sanskrit shabd chuno', opts: shuffle([opt(target.w, true), ...others.map(w => opt(w))]) };
-  }
   return { visual:'', prompt:'', opts:[] };
 }
 
@@ -386,7 +453,6 @@ function startQuiz(){
   session = { i:0, total:10, correct:0, firstTry:true, q:null };
   nextQuestion();
 }
-
 function nextQuestion(){
   if (session.i >= session.total){ finishQuiz(); return; }
   session.q = makeQuestion();
@@ -394,7 +460,6 @@ function nextQuestion(){
   renderQuestion();
   if (session.q.say) say(session.q.say.text, session.q.say.lang);
 }
-
 function renderQuestion(){
   const q = session.q;
   app.innerHTML = '';
@@ -421,7 +486,6 @@ function renderQuestion(){
   });
   app.append(og);
 }
-
 function answer(btn, card, o){
   if (btn.disabled) return;
   if (o.ok){
@@ -439,7 +503,6 @@ function answer(btn, card, o){
     if (!calm){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
   }
 }
-
 function finishQuiz(){
   const c = session.correct, stars = c >= 9 ? 3 : c >= 6 ? 2 : 1;
   saveBest(curSub.id, curMode.id, stars);
@@ -466,19 +529,27 @@ $('#backBtn').onclick = () => {
   if (view === 'class'){ location.href = 'index.html'; }
   else if (view === 'subject'){ renderClass(); }
   else if (view === 'mode'){ renderSubjects(); }
-  else if (view === 'cards' || view === 'quiz' || view === 'result'){ renderModes(); }
+  else { renderModes(); }
 };
-
 function paintButtons(){
   $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  $('#soundBtn').classList.toggle('off', !soundOn);
+  $('#musicBtn').textContent = musicOn ? '🎵' : '🔈';
+  $('#musicBtn').classList.toggle('off', !musicOn);
+  $('#musicBtn').title = musicOn ? 'Music band karo' : 'Music chalu karo';
   $('#calmBtn').textContent = calm ? '☀️' : '🌙';
-  $('#calmBtn').title = calm ? 'Normal mode' : 'Calm mode';
   document.body.classList.toggle('calm', calm);
 }
 $('#soundBtn').onclick = () => {
   soundOn = !soundOn;
   LS.set('kids-sound', soundOn);
   if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+  paintButtons();
+};
+$('#musicBtn').onclick = () => {
+  musicOn = !musicOn;
+  LS.set('kids-music', musicOn);
+  if (musicOn){ ctx(); startMusic(); } else { stopMusic(); }
   paintButtons();
 };
 $('#calmBtn').onclick = () => {
@@ -489,6 +560,7 @@ $('#calmBtn').onclick = () => {
 
 /* ================= START ================= */
 paintButtons();
+if (musicOn){ startMusic(); }
 renderClass();
 
 })();
