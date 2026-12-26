@@ -74,6 +74,10 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .opt.bad{background:#f1f5f9;border-color:#cbd5e1;color:#64748b;opacity:.7}
 .opt.hint{background:#fef9c3;border-color:#facc15}
 .tile.ok{background:#bbf7d0}
+.touchrow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;min-height:160px}
+.apple{font-size:3.4rem;min-width:96px;min-height:96px;border-radius:24px;border:3px solid #e7dcc3;background:#fff;cursor:pointer}
+.apple.ok{background:#bbf7d0;opacity:.6}
+.tracecv{display:block;margin:0 auto;background:#fff;border-radius:20px;border:3px dashed #cbd5e1;max-width:100%;touch-action:none}
 .opt:disabled{cursor:default}
 .result{text-align:center;padding:24px 12px}
 .result .stars{font-size:3rem;letter-spacing:6px}
@@ -243,7 +247,6 @@ const MODES = {
     { id:'book',    name:'Picture Book',    type:'book',  emo:'📖' },
   ],
   hindi: [
-    { id:'intro',     name:'स्वर-व्यंजन परिचय', type:'book', emo:'🎓' },
     { id:'swar-book', name:'स्वर पुस्तक',       type:'book', emo:'📖' },
     { id:'vyan-book', name:'व्यंजन पुस्तक',     type:'book', emo:'📕' },
     { id:'matra',     name:'मात्रा सीखो',       type:'book', emo:'✏️' },
@@ -269,9 +272,20 @@ const SENTS = [
 ];
 
 MODES.english.unshift({ id:'sounds', name:'Sounds & Words', type:'cards', emo:'🔊' });
+MODES.english.push({ id:'trace', name:'Trace the Letters', type:'trace', emo:'✍️' });
+MODES.english.push({ id:'wtrace', name:'Trace Words', type:'wtrace', emo:'✍️' });
+MODES.english.push({ id:'dots', name:'Dot Writing A–Z', type:'dots', kind:'alpha', emo:'🔵' });
+MODES.hindi.push({ id:'wtrace', name:'Trace Words', type:'wtrace', emo:'✍️' });
+MODES.maths.push({ id:'wtrace', name:'Trace Numbers', type:'wtrace', emo:'✍️' });
+MODES.maths.push({ id:'dots', name:'Dot Writing 1–100', type:'dots', kind:'num', emo:'🔵' });
+MODES.hindi.push({ id:'shabd', name:'शब्द कैसे बनते हैं', type:'book', emo:'🧩' });
 MODES.hindi.push({ id:'w2', name:'2-letter words', type:'words', emo:'🔤' });
 MODES.maths.unshift({ id:'touch', name:'Count 1–10 (touch)', type:'touch', emo:'👆' });
+MODES.maths.push({ id:'reverse', name:'100 to 1 countdown', type:'cards', emo:'🔢' });
 MODES.maths.push({ id:'neighbors', name:'Before & After', type:'cards', emo:'⬅️➡️' });
+MODES.english = ['sounds','abc','trace','wtrace','dots','book'].map(id => MODES.english.find(m => m.id === id)).filter(Boolean);
+MODES.hindi = ['swar-book','vyan-book','shabd','matra','barakhadi','wtrace','w2'].map(id => MODES.hindi.find(m => m.id === id)).filter(Boolean);
+MODES.maths = ['touch','learn','reverse','table','neighbors','wtrace','dots'].map(id => MODES.maths.find(m => m.id === id)).filter(Boolean);
 const CLASSES = [
   { id:'kg', name:'KG 1', active:true },
   { id:'kg2', name:'KG-2', active:true },
@@ -393,7 +407,6 @@ const KG2_MODES = {
   ]
 };
 function modesFor(subId){ return curClass === 'kg2' ? KG2_MODES[subId] : MODES[subId]; }
-KG2_MODES.english.unshift({ id:'warm', name:'Warm-up: KG 1 revision', type:'cards', emo:'🔁' });
 KG2_MODES.maths.push({ id:'reverse', name:'100 to 1 countdown', type:'cards', emo:'🔢' });
 KG2_MODES.english.push({ id:'match-num', name:'Match: Word ↔ Number', type:'match', kind:'num', emo:'🔗' });
 KG2_MODES.hindi.push({ id:'match-hnum', name:'Match: Hindi word ↔ Number', type:'match', kind:'hnum', emo:'🔗' });
@@ -439,9 +452,23 @@ const SHAPES = [
   { en:'Triangle', hi:'त्रिभुज', svg:'<polygon points="50,8 94,90 6,90"/>' },
   { en:'Oval', hi:'अंडाकार', svg:'<ellipse cx="50" cy="50" rx="46" ry="30"/>' },
   { en:'Star', hi:'तारा', svg:'<polygon points="50,4 61,36 95,36 68,57 78,90 50,70 22,90 32,57 5,36 39,36"/>' },
-  { en:'Diamond', hi:'हीरा / समचतुर्भुज', svg:'<polygon points="50,4 96,50 50,96 4,50"/>' }
+  { en:'Rhombus (Diamond)', hi:'समचतुर्भुज / हीरा', svg:'<polygon points="50,4 96,50 50,96 4,50"/>' },
+  { en:'Pentagon', hi:'पंचभुज', svg:'<polygon points="50,6 95,39 78,92 22,92 5,39"/>' },
+  { en:'Hexagon', hi:'षट्भुज', svg:'<polygon points="25,8 75,8 97,50 75,92 25,92 3,50"/>' },
+  { en:'Octagon', hi:'अष्टभुज', svg:'<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30"/>' },
+  { en:'Trapezium', hi:'समलंब चतुर्भुज', svg:'<polygon points="25,20 75,20 96,80 4,80"/>' },
+  { en:'Parallelogram', hi:'समांतर चतुर्भुज', svg:'<polygon points="30,20 98,20 70,80 2,80"/>' },
+  { en:'Heart', hi:'दिल', svg:'<path d="M50 88 C10 60 4 36 20 22 C34 10 48 20 50 32 C52 20 66 10 80 22 C96 36 90 60 50 88 Z"/>' },
+  { en:'Semicircle', hi:'अर्धगोला', svg:'<path d="M4 70 A46 46 0 0 1 96 70 Z"/>' },
+  { en:'Crescent', hi:'अर्धचंद्र', svg:'<path d="M60 8 A42 42 0 1 0 92 66 A34 34 0 1 1 60 8 Z"/>' },
+  { en:'Cube (3D)', hi:'घन', svg:'<rect x="14" y="30" width="56" height="56"/><polygon points="14,30 36,8 92,8 70,30"/><polygon points="70,30 92,8 92,64 70,86"/>' },
+  { en:'Cuboid (3D)', hi:'घनाभ', svg:'<rect x="10" y="34" width="60" height="40"/><polygon points="10,34 30,18 90,18 70,34"/><polygon points="70,34 90,18 90,58 70,74"/>' },
+  { en:'Cylinder (3D)', hi:'बेलन', svg:'<ellipse cx="50" cy="18" rx="30" ry="10"/><rect x="20" y="18" width="60" height="64"/><ellipse cx="50" cy="82" rx="30" ry="10"/>' },
+  { en:'Cone (3D)', hi:'शंकु', svg:'<polygon points="50,6 18,82 82,82"/><ellipse cx="50" cy="82" rx="32" ry="9"/>' },
+  { en:'Pyramid (3D)', hi:'पिरामिड', svg:'<polygon points="50,8 12,84 88,84"/><polygon points="50,8 88,84 70,94 40,94"/>' },
+  { en:'Sphere (3D)', hi:'गोलक', svg:'<circle cx="50" cy="50" r="40"/><ellipse cx="50" cy="50" rx="40" ry="14" fill="none" stroke="#1e3a8a"/>' }
 ];
-function svgOf(inner){ return '<svg viewBox="0 0 100 100" style="fill:#93c5fd;stroke:#1e3a8a;stroke-width:3">' + inner + '</svg>'; }
+function svgOf(inner){ return '<svg viewBox="0 0 100 100" style="width:96px;height:96px;overflow:visible;fill:#93c5fd;stroke:#1e3a8a;stroke-width:3">' + inner + '</svg>'; }
 
 /* Numbers beyond 100 (English and Hindi) */
 function enAny(n){
@@ -475,10 +502,7 @@ function kg2BookItems(){
 }
 function kg2Cards(){
   const k = curSub.id + '.' + curMode.id;
-  if (k === 'english.warm') return EN_ABC.slice(0, 5).map(([L, w, e]) => ({ big:L, sub:w, emo:e, say:L + ' for ' + w, lang:'en-US' })).concat([1, 2, 3, 4, 5].map(n => ({ big:String(n), sub:enNum(n), emo:'', say:enNum(n), lang:'en-US' })));
   if (k === 'hindi.vilom') return VILOM.map(([a, b]) => ({ big:a, sub:'↔ ' + b, emo:'', say:a + ' का उल्टा ' + b, lang:'hi-IN' }));
-  if (k === 'english.sounds') return CVC.map(([w, e]) => ({ big:w, emo:e, say:w, lang:'en-US' }));
-  if (k === 'maths.neighbors') return Array.from({ length:10 }, (_, i) => { const n = i + 1; return { big:String(n), sub:'Before: ' + (n > 1 ? n - 1 : '—') + ' · After: ' + (n + 1), emo:'', say:(n > 1 ? (n - 1) + ', ' : '') + n + ', ' + (n + 1), lang:'en-US' }; });
   if (k === 'maths.reverse') return Array.from({ length:100 }, (_, i) => 100 - i).map(n => ({ big:String(n), sub:enAny(n) + '<br><span class="hi">' + hiAny(n) + '</span>', emo:'', seq:[[enAny(n), 'en-US'], [hiAny(n), 'hi-IN']] }));
   if (k === 'maths.shapes') return SHAPES.map(s => ({ big:s.en, sub:s.hi, emo:svgOf(s.svg), seq:[[s.en, 'en-US'], [s.hi, 'hi-IN']] }));
   return [];
@@ -843,29 +867,452 @@ function finishMini(correct){
   row.append(again, back); box.append(row); app.append(box);
 }
 
-/* ---------- Count 1–10 by touching objects ---------- */
+/* ---------- Count 1–10 by touching objects (one stage per number) ---------- */
 function renderTouch(){
   setView('touch'); setTitle(curSub.name + ' · ' + curMode.name);
   app.innerHTML = '';
   const items = Array.from({ length:10 }, (_, k) => ({ big:String(k + 1), emo:'🍎'.repeat(k + 1), say:enNum(k + 1), lang:'en-US' }));
   startLesson(items);
+  let n = 1;
   const cnt = el('div', 'cdisp', '0');
-  app.append(cnt, el('p', 'sub', 'Tap each apple once. Every tap counts and says the number.'));
-  let counted = 0;
-  const g = el('div', 'grid');
-  for (let i = 0; i < 10; i++){
-    const b = el('button', 'tile', '<div class="emo">🍎</div><div class="small">' + (i + 1) + '</div>');
-    b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-    b.onclick = () => {
-      if (b.disabled) return;
-      b.disabled = true; b.classList.add('ok'); counted++;
-      cnt.textContent = String(counted);
-      sayQueue([[enNum(counted), 'en-US'], [HI_NUMS[counted], 'hi-IN']]);
-      seeItem(counted - 1);
-    };
-    g.append(b);
+  const info = el('p', 'sub', '');
+  const box = el('div', 'qcard');
+  const row = el('div', 'touchrow');
+  box.append(row);
+  app.append(cnt, info, box);
+  const stage = () => {
+    row.innerHTML = '';
+    let counted = 0;
+    cnt.textContent = '0';
+    info.textContent = 'Tap each apple once. There are ' + n + ' apples.';
+    for (let i = 0; i < n; i++){
+      const ap = el('button', 'apple', '🍎');
+      ap.onclick = () => {
+        if (ap.disabled) return;
+        ap.disabled = true; ap.classList.add('ok'); counted++;
+        cnt.textContent = String(counted);
+        sayQueue([[enNum(counted), 'en-US'], [HI_NUMS[counted], 'hi-IN']]);
+        if (counted === n){
+          seeItem(n - 1);
+          setTimeout(() => { if (n < 10){ n++; stage(); } else { info.textContent = 'You counted all 10!'; } }, 1000);
+        }
+      };
+      row.append(ap);
+    }
+  };
+  stage();
+}
+
+
+/* ---------- Trace the Letters: draw along the dotted letter with a finger or mouse ---------- */
+function renderTrace(){
+  setView('trace'); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  const items = EN_ABC.map(([L, w, e]) => ({ big:L, emo:e, say:L + ' for ' + w, lang:'en-US' }));
+  startLesson(items);
+  const W = Math.max(240, Math.min(340, window.innerWidth - 80)), H = W, CELL = 8, RAD = 18;
+  const info = el('p', 'sub', '');
+  const card = el('div', 'qcard');
+  const prompt = el('div', 'prompt', '');
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H; cv.className = 'tracecv';
+  const row = el('div', 'btnrow');
+  card.append(prompt, cv, row);
+  app.append(info, card);
+  const ctx = cv.getContext('2d');
+  let idx = 0, guideKeys = new Set(), drawn = new Set(), drawing = false, last = null, done = false;
+
+  const keyOf = (i, j) => i * 1000 + j;
+  function letterFont(){ return 'bold ' + Math.round(H * 0.78) + 'px Arial, sans-serif'; }
+  function buildGuide(letter){
+    const off = document.createElement('canvas'); off.width = W; off.height = H;
+    const oc = off.getContext('2d');
+    oc.fillStyle = '#000'; oc.font = letterFont(); oc.textAlign = 'center'; oc.textBaseline = 'middle';
+    oc.lineWidth = 26; oc.lineJoin = 'round'; oc.strokeStyle = '#000'; oc.strokeText(letter, W / 2, H / 2 + H * 0.02);
+    const data = oc.getImageData(0, 0, W, H).data;
+    guideKeys = new Set();
+    for (let y = CELL / 2; y < H; y += CELL)
+      for (let x = CELL / 2; x < W; x += CELL)
+        if (data[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] > 128) guideKeys.add(keyOf(Math.floor(x / CELL), Math.floor(y / CELL)));
   }
-  app.append(g);
+  function paintBase(letter){
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = letterFont(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.setLineDash([12, 10]); ctx.lineWidth = 6; ctx.strokeStyle = '#94a3b8'; ctx.lineJoin = 'round';
+    ctx.strokeText(letter, W / 2, H / 2 + H * 0.02);
+    ctx.setLineDash([]);
+  }
+  function markAt(x, y){
+    const i0 = Math.floor((x - RAD) / CELL), i1 = Math.floor((x + RAD) / CELL);
+    const j0 = Math.floor((y - RAD) / CELL), j1 = Math.floor((y + RAD) / CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){
+      const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL;
+      if (Math.hypot(cx - x, cy - y) <= RAD) drawn.add(keyOf(i, j));
+    }
+  }
+  function coverage(){
+    let hit = 0;
+    guideKeys.forEach(k => { if (drawn.has(k)) hit++; });
+    return guideKeys.size ? hit / guideKeys.size : 0;
+  }
+  function stroke(x, y){
+    ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = RAD * 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(last ? last.x : x, last ? last.y : y); ctx.lineTo(x, y); ctx.stroke();
+    last = { x, y };
+    markAt(x, y);
+  }
+  function pos(e){
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+  }
+  cv.onpointerdown = e => { if (done) return; drawing = true; last = null; cv.setPointerCapture(e.pointerId); const p = pos(e); stroke(p.x, p.y); };
+  cv.onpointermove = e => {
+    if (!drawing || done) return;
+    const p = pos(e); stroke(p.x, p.y);
+    if (coverage() >= 0.7){ succeed(); }
+  };
+  const stopDraw = () => { drawing = false; last = null; };
+  cv.onpointerup = stopDraw; cv.onpointercancel = stopDraw;
+
+  function loadLetter(){
+    done = false; drawn = new Set(); last = null;
+    const it = items[idx];
+    const word = EN_ABC[idx][1];
+    info.textContent = 'Letter ' + (idx + 1) + ' of 26';
+    prompt.textContent = it.big + ' for ' + word + ' ' + it.emo;
+    buildGuide(it.big);
+    paintBase(it.big);
+    row.innerHTML = '';
+    say(it.say, 'en-US');
+  }
+  function succeed(){
+    done = true; drawing = false;
+    chime(); addDaily(1); seeItem(idx);
+    const it = items[idx];
+    say(it.say, 'en-US');
+    row.innerHTML = '';
+    const nb = el('button', 'btn', idx + 1 < 26 ? 'Next letter →' : 'Finish');
+    nb.onclick = () => { if (idx + 1 < 26){ idx++; loadLetter(); } else { finishTrace(); } };
+    row.append(nb);
+  }
+  function finishTrace(){
+    saveBest(curSub.id, curMode.id, 3);
+    learnedAdd(items);
+    app.innerHTML = '';
+    const box = el('div', 'qcard result');
+    box.append(el('div', 'stars', '⭐⭐⭐'), el('p', '', 'You traced all 26 letters!'));
+    const r2 = el('div', 'btnrow');
+    const again = el('button', 'btn', 'Trace again'); again.onclick = () => renderTrace();
+    const back = el('button', 'btn alt', 'Back to modes'); back.onclick = () => renderModes();
+    r2.append(again, back); box.append(r2); app.append(box);
+  }
+  loadLetter();
+}
+
+
+/* ---------- Word & number writing: trace the word, or join the dots in order ---------- */
+const CELL = 8;
+function fitFont(text, family, W, H){
+  const c = document.createElement('canvas').getContext('2d');
+  let size = Math.round(H * 0.6);
+  for (;;){
+    c.font = 'bold ' + size + 'px ' + family;
+    if (c.measureText(text).width <= W * 0.86 || size < 24) break;
+    size -= 4;
+  }
+  return 'bold ' + size + 'px ' + family;
+}
+function wordBand(text, font, W, H, lineW){
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const oc = off.getContext('2d');
+  oc.font = font; oc.lineWidth = lineW; oc.lineJoin = 'round'; oc.strokeStyle = '#000';
+  oc.textAlign = 'center'; oc.textBaseline = 'middle';
+  oc.strokeText(text, W / 2, H / 2);
+  const d = oc.getImageData(0, 0, W, H).data, cells = [];
+  for (let j = 0; j * CELL < H; j++)
+    for (let i = 0; i * CELL < W; i++){
+      const x = Math.floor((i + 0.5) * CELL), y = Math.floor((j + 0.5) * CELL);
+      if (d[(y * W + x) * 4 + 3] > 128) cells.push([i, j]);
+    }
+  return cells;
+}
+function buildDots(cells){
+  let sample = cells.filter(([i, j]) => i % 5 === 0 && j % 5 === 0);
+  if (sample.length < 6) sample = cells.filter(([i, j]) => i % 3 === 0 && j % 3 === 0);
+  const pts = sample.map(([i, j]) => ({ x:(i + 0.5) * CELL, y:(j + 0.5) * CELL }));
+  if (!pts.length) return [];
+  let cur = pts.reduce((a, b) => (b.x < a.x || (b.x === a.x && b.y < a.y)) ? b : a);
+  const path = [cur], rest = pts.filter(p => p !== cur);
+  while (rest.length){
+    let bi = 0, bd = Infinity;
+    rest.forEach((p, k) => { const d = Math.hypot(p.x - cur.x, p.y - cur.y); if (d < bd){ bd = d; bi = k; } });
+    cur = rest.splice(bi, 1)[0]; path.push(cur);
+  }
+  return path;
+}
+function wordListFor(subId){
+  if (subId === 'english') return CVC.map(x => x[0]);
+  if (subId === 'hindi') return ['घर','कप','जल','फल','नल','बस','वन','डर','छत','जग','रथ','हल'];
+  return Array.from({ length:20 }, (_, i) => String(i + 1));
+}
+function renderWordGame(kind){
+  setView(kind); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  const isHi = curSub.id === 'hindi', family = isHi ? '"Noto Sans Devanagari", Arial, sans-serif' : 'Arial, sans-serif';
+  const lang = isHi ? 'hi-IN' : 'en-US';
+  const rounds = shuffle(wordListFor(curSub.id)).slice(0, 6);
+  startLesson(rounds.map(t => ({ big:t, emo:'', say:t, lang })));
+  const W = Math.max(240, Math.min(340, window.innerWidth - 80)), H = Math.round(W * 0.8);
+  const info = el('p', 'sub', '');
+  const card = el('div', 'qcard');
+  const prompt = el('div', 'prompt', '');
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'tracecv';
+  const row = el('div', 'btnrow');
+  card.append(prompt, cv, row); app.append(info, card);
+  const ctx = cv.getContext('2d');
+  let ri = 0, mistakes = 0, font = '', bandKeys = new Set(), dots = [], next = 0, drawn = new Set(), drawing = false, last = null, done = false, text = '';
+  const keyOf = (i, j) => i * 1000 + j;
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x:(e.clientX - r.left) * (W / r.width), y:(e.clientY - r.top) * (H / r.height) }; };
+
+  function paintGuide(){
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.setLineDash([12, 10]); ctx.lineWidth = 6; ctx.strokeStyle = '#94a3b8'; ctx.lineJoin = 'round';
+    ctx.strokeText(text, W / 2, H / 2);
+    ctx.setLineDash([]);
+  }
+  function drawDots(){
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (let k = 1; k < next; k++){ ctx.beginPath(); ctx.moveTo(dots[k-1].x, dots[k-1].y); ctx.lineTo(dots[k].x, dots[k].y); ctx.stroke(); }
+    dots.forEach((p, k) => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+      ctx.fillStyle = k < next ? '#3b82f6' : (k === next ? '#fde68a' : '#ffffff');
+      ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#334155'; ctx.stroke();
+      ctx.fillStyle = k < next ? '#ffffff' : '#1e293b'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(k + 1), p.x, p.y);
+    });
+  }
+  function loadRound(){
+    text = rounds[ri]; font = fitFont(text, family, W, H);
+    bandKeys = new Set(wordBand(text, font, W, H, 26).map(([i, j]) => keyOf(i, j)));
+    drawn = new Set(); done = false; last = null; next = 0;
+    info.textContent = 'Word ' + (ri + 1) + ' of ' + rounds.length;
+    prompt.textContent = text;
+    row.innerHTML = '';
+    if (kind === 'dots'){ dots = buildDots(wordBand(text, font, W, H, 26)); drawDots(); }
+    else paintGuide();
+    say(text, lang);
+  }
+  function succeed(){
+    done = true; drawing = false; chime(); addDaily(1); seeItem(ri);
+    say(text, lang);
+    row.innerHTML = '';
+    const nb = el('button', 'btn', ri + 1 < rounds.length ? 'Next word →' : 'Finish');
+    nb.onclick = () => { if (ri + 1 < rounds.length){ ri++; loadRound(); } else finishWords(); };
+    row.append(nb);
+  }
+  function finishWords(){
+    const stars = mistakes === 0 ? 3 : mistakes <= 3 ? 2 : 1;
+    saveBest(curSub.id, curMode.id, stars);
+    learnedAdd(rounds.map(t => ({ big:t, emo:'', say:t, lang })));
+    app.innerHTML = '';
+    const box = el('div', 'qcard result');
+    box.append(el('div', 'stars', '⭐'.repeat(stars)), el('p', '', 'You finished all ' + rounds.length + ' ' + (kind === 'dots' ? 'dot-to-dot' : 'tracing') + ' rounds!'));
+    const r2 = el('div', 'btnrow');
+    const again = el('button', 'btn', 'Play again'); again.onclick = () => renderWordGame(kind);
+    const back = el('button', 'btn alt', 'Back to modes'); back.onclick = () => renderModes();
+    r2.append(again, back); box.append(r2); app.append(box);
+  }
+
+  if (kind === 'trace'){
+    cv.onpointerdown = e => { if (done) return; drawing = true; last = null; cv.setPointerCapture(e.pointerId); const p = pos(e); stroke(p.x, p.y); };
+    cv.onpointermove = e => { if (!drawing || done) return; const p = pos(e); stroke(p.x, p.y); if (coverage() >= 0.7) succeed(); };
+    const stopDraw = () => { drawing = false; last = null; };
+    cv.onpointerup = stopDraw; cv.onpointercancel = stopDraw;
+    function stroke(x, y){
+      ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 26; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(last ? last.x : x, last ? last.y : y); ctx.lineTo(x, y); ctx.stroke();
+      last = { x, y };
+      const r = 18, i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((y - r) / CELL), j1 = Math.floor((y + r) / CELL);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){
+        if (Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - y) <= r) drawn.add(keyOf(i, j));
+      }
+    }
+    function coverage(){ let h = 0; bandKeys.forEach(k => { if (drawn.has(k)) h++; }); return bandKeys.size ? h / bandKeys.size : 0; }
+  } else {
+    cv.onpointerdown = e => {
+      if (done || !dots.length) return;
+      const p = pos(e);
+      let bi = -1, bd = 30;
+      dots.forEach((q, k) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd){ bd = d; bi = k; } });
+      if (bi < 0) return;
+      if (bi === next){
+        next++; tap(); say(String(next), 'en-US'); drawDots();
+        if (next === dots.length) succeed();
+      } else {
+        mistakes++; oops(); say(String(next + 1), 'en-US'); drawDots();
+      }
+    };
+  }
+  loadRound();
+}
+
+
+/* ---------- Dot writing: a 3 x 5 grid of dots, connect them in order to make the character ---------- */
+/* Each character is a list of strokes. A stroke is a list of [column, row] dots, column 0-2, row 0-4. */
+const GLYPHS = {
+  '0': [[[0,1],[1,0],[2,1],[2,3],[1,4],[0,3],[0,1]]],
+  '1': [[[0,1],[1,0],[1,4]], [[0,4],[2,4]]],
+  '2': [[[0,1],[1,0],[2,1],[2,2],[0,4],[2,4]]],
+  '3': [[[0,0],[2,0],[1,2],[2,2],[2,4],[0,4]]],
+  '4': [[[2,4],[2,0],[0,3],[2,3]]],
+  '5': [[[2,0],[0,0],[0,2],[2,2],[2,4],[0,4]]],
+  '6': [[[2,0],[0,1],[0,4],[2,4],[2,2],[0,2]]],
+  '7': [[[0,0],[2,0],[1,4]]],
+  '8': [[[1,0],[0,1],[1,2],[0,3],[1,4],[2,3],[1,2],[2,1],[1,0]]],
+  '9': [[[0,2],[0,0],[2,0],[2,2],[0,2]], [[2,2],[2,4],[0,4]]],
+  'A': [[[0,4],[0,1],[1,0],[2,1],[2,4]], [[0,2],[2,2]]],
+  'B': [[[0,0],[0,4],[2,3],[1,2],[0,2]], [[1,2],[2,1],[1,0],[0,0]]],
+  'C': [[[2,0],[0,0],[0,4],[2,4]]],
+  'D': [[[0,0],[0,4],[1,4],[2,3],[2,1],[1,0],[0,0]]],
+  'E': [[[2,0],[0,0],[0,4],[2,4]], [[0,2],[2,2]]],
+  'F': [[[2,0],[0,0],[0,4]], [[0,2],[2,2]]],
+  'G': [[[2,1],[1,0],[0,1],[0,3],[1,4],[2,3],[2,2],[1,2]]],
+  'H': [[[0,0],[0,4]], [[2,0],[2,4]], [[0,2],[2,2]]],
+  'I': [[[0,0],[2,0]], [[1,0],[1,4]], [[0,4],[2,4]]],
+  'J': [[[2,0],[2,3],[1,4],[0,3]]],
+  'K': [[[0,0],[0,4]], [[2,0],[0,2],[2,4]]],
+  'L': [[[0,0],[0,4],[2,4]]],
+  'M': [[[0,4],[0,0],[1,2],[2,0],[2,4]]],
+  'N': [[[0,4],[0,0],[2,4],[2,0]]],
+  'O': [[[0,1],[1,0],[2,1],[2,3],[1,4],[0,3],[0,1]]],
+  'P': [[[0,4],[0,0],[2,0],[2,2],[0,2]]],
+  'Q': [[[0,1],[1,0],[2,1],[2,3],[1,4],[0,3],[0,1]], [[1,3],[2,4]]],
+  'R': [[[0,4],[0,0],[2,0],[2,2],[0,2],[2,4]]],
+  'S': [[[2,0],[0,0],[0,2],[2,2],[2,4],[0,4]]],
+  'T': [[[0,0],[2,0]], [[1,0],[1,4]]],
+  'U': [[[0,0],[0,4],[2,4],[2,0]]],
+  'V': [[[0,0],[1,4],[2,0]]],
+  'W': [[[0,0],[0,4],[1,2],[2,4],[2,0]]],
+  'X': [[[0,0],[2,4]], [[2,0],[0,4]]],
+  'Y': [[[0,0],[1,2],[2,0]], [[1,2],[1,4]]],
+  'Z': [[[0,0],[2,0],[0,4],[2,4]]]
+};
+function renderDotWrite(){
+  const kind = curMode.kind;
+  setView('dotw'); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  const items = kind === 'alpha'
+    ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => ({ label:ch, glyphs:[ch], say:ch + ' for ' + EN_ABC[ch.charCodeAt(0) - 65][1], lang:'en-US' }))
+    : Array.from({ length:100 }, (_, i) => { const n = i + 1; return { label:String(n), glyphs:String(n).split(''), say:enNum(n), lang:'en-US' }; });
+  startLesson(items.map(it => ({ big:it.label, emo:'', say:it.say, lang:it.lang })));
+  let ii = 0, gi = 0, mistakes = 0;
+  const info = el('p', 'sub', '');
+  const card = el('div', 'qcard');
+  const prompt = el('div', 'prompt', '');
+  const W = Math.max(220, Math.min(300, window.innerWidth - 100)), H = Math.round(W * 1.5);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'tracecv';
+  const row = el('div', 'btnrow');
+  card.append(prompt, cv, row); app.append(info, card);
+  const ctx = cv.getContext('2d');
+  const M = W * 0.16, sx = (W - 2 * M) / 2, sy = (H - 2 * M) / 4;
+  const P = (c, r) => ({ x:M + c * sx, y:M + r * sy });
+  let paths = [], pi = 0, cur = -1, dragging = false, segs = [], pathSegs = [], done = false;
+  const nearIdx = (x, y, c, r) => { const p = P(c, r); return Math.hypot(p.x - x, p.y - y) <= 30; };
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x:(e.clientX - r.left) * (W / r.width), y:(e.clientY - r.top) * (H / r.height) }; };
+
+  function loadGlyph(){
+    const ch = items[ii].glyphs[gi];
+    paths = GLYPHS[ch]; pi = 0; cur = -1; segs = []; pathSegs = []; dragging = false; done = false;
+    info.textContent = items[ii].label + (items[ii].glyphs.length > 1 ? '  ·  digit ' + (gi + 1) + ' of ' + items[ii].glyphs.length : '');
+    prompt.textContent = 'Connect the dots to write ' + ch;
+    row.innerHTML = '';
+    draw();
+  }
+  function nextTarget(){
+    if (pi >= paths.length) return null;
+    if (cur === -1) return paths[pi][0];
+    if (cur < paths[pi].length - 1) return paths[pi][cur + 1];
+    return null;
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    segs.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+    const used = new Set();
+    paths.forEach(p => p.forEach(([c, r]) => used.add(c + ',' + r)));
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 5; r++){
+      const p = P(c, r), on = used.has(c + ',' + r);
+      ctx.beginPath(); ctx.arc(p.x, p.y, on ? 12 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#ffffff' : '#e2e8f0'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = on ? '#334155' : '#e2e8f0'; ctx.stroke();
+    }
+    const t = nextTarget();
+    if (t){ const p = P(t[0], t[1]); ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, Math.PI * 2); ctx.fillStyle = '#fde68a'; ctx.fill(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke(); }
+  }
+  function finishGlyph(){
+    chime(); dragging = false; cur = -1;
+    gi++;
+    if (gi < items[ii].glyphs.length){ setTimeout(loadGlyph, 500); return; }
+    done = true; addDaily(1); seeItem(ii);
+    say(items[ii].say, items[ii].lang);
+    row.innerHTML = '';
+    const nb = el('button', 'btn', ii + 1 < items.length ? 'Next →' : 'Finish');
+    nb.onclick = () => { if (ii + 1 < items.length){ ii++; gi = 0; loadItem(); } else finishDots(); };
+    row.append(nb);
+  }
+  function loadItem(){ gi = 0; loadGlyph(); say(items[ii].say, items[ii].lang); }
+  function finishDots(){
+    const stars = mistakes === 0 ? 3 : mistakes <= 5 ? 2 : 1;
+    saveBest(curSub.id, curMode.id, stars);
+    app.innerHTML = '';
+    const box = el('div', 'qcard result');
+    box.append(el('div', 'stars', '⭐'.repeat(stars)), el('p', '', 'You wrote all ' + items.length + ' ' + (kind === 'alpha' ? 'letters' : 'numbers') + '!'));
+    const r2 = el('div', 'btnrow');
+    const again = el('button', 'btn', 'Play again'); again.onclick = () => renderDotWrite();
+    const back = el('button', 'btn alt', 'Back to modes'); back.onclick = () => renderModes();
+    r2.append(again, back); box.append(r2); app.append(box);
+  }
+  cv.style.touchAction = 'none';
+  cv.onpointerdown = e => {
+    if (done || pi >= paths.length) return;
+    const p = pos(e), first = paths[pi][0];
+    if (cur === -1 && nearIdx(p.x, p.y, first[0], first[1])){
+      cv.setPointerCapture(e.pointerId);
+      dragging = true; cur = 0; pathSegs = []; tap(); draw();
+    }
+  };
+  cv.onpointermove = e => {
+    if (!dragging || done) return;
+    const p = pos(e);
+    let moved = false;
+    while (cur < paths[pi].length - 1){
+      const nx = paths[pi][cur + 1];
+      if (!nearIdx(p.x, p.y, nx[0], nx[1])) break;
+      const a = P(paths[pi][cur][0], paths[pi][cur][1]), b = P(nx[0], nx[1]);
+      const seg = [a, b]; segs.push(seg); pathSegs.push(seg);
+      cur++; moved = true;
+    }
+    if (moved){
+      draw();
+      if (cur === paths[pi].length - 1){
+        pi++; cur = -1; dragging = false; pathSegs = [];
+        if (pi >= paths.length){ finishGlyph(); } else { draw(); }
+      }
+    }
+  };
+  const endPath = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (cur >= 0 && cur < paths[pi].length - 1){
+      mistakes++; oops();
+      segs.length -= pathSegs.length; pathSegs = []; cur = -1;
+      draw();
+    }
+  };
+  cv.onpointerup = endPath; cv.onpointercancel = endPath;
+  loadItem();
 }
 
 /* ================= STARS ================= */
@@ -929,6 +1376,9 @@ function renderModes(){
 function startMode(){
   if (curMode.type === 'link'){ location.href = curMode.href; return; }
   if (curMode.type === 'touch'){ renderTouch(); return; }
+  if (curMode.type === 'trace'){ renderTrace(); return; }
+  if (curMode.type === 'wtrace'){ renderWordGame('trace'); return; }
+  if (curMode.type === 'dots'){ renderDotWrite(); return; }
   if (curMode.type === 'match'){ renderMatch(curMode.kind); return; }
   if (curMode.type === 'words'){ renderWords(); return; }
   if (curMode.type === 'sentence'){ renderSentences(); return; }
@@ -947,6 +1397,10 @@ let mathTabSel = 0;
 function cardsFor(){
   if (curClass === 'kg2') return kg2Cards();
   const k = curSub.id + '.' + curMode.id;
+  if (k === 'english.sounds') return CVC.map(([w, e]) => ({ big:w, emo:e, say:w, lang:'en-US' }));
+  if (k === 'maths.neighbors') return Array.from({ length:10 }, (_, i) => { const n = i + 1; return { big:String(n), sub:'Before: ' + (n > 1 ? n - 1 : '—') + ' · After: ' + (n + 1), emo:'', say:(n > 1 ? (n - 1) + ', ' : '') + n + ', ' + (n + 1), lang:'en-US' }; });
+  if (k === 'maths.reverse') return Array.from({ length:100 }, (_, i) => 100 - i).map(n => ({ big:String(n), sub:enAny(n) + '<br><span class="hi">' + hiAny(n) + '</span>', emo:'', seq:[[enAny(n), 'en-US'], [hiAny(n), 'hi-IN']] }));
+  if (k === 'maths.reverse') return Array.from({ length:100 }, (_, i) => 100 - i).map(n => ({ big:String(n), sub:enAny(n) + '<br><span class="hi">' + hiAny(n) + '</span>', emo:'', seq:[[enAny(n), 'en-US'], [hiAny(n), 'hi-IN']] }));
   if (k === 'english.abc') return EN_ABC.map(([L, w, e]) => ({ big:L, sub:w + '<br><span class="hi">' + (EN_TR[w] || '') + '</span>', emo:e, say:L + ' for ' + w, lang:'en-US' }));
   if (k === 'maths.learn'){
     const start = mathTab * 10 + 1;
@@ -960,7 +1414,7 @@ function cardsFor(){
 function renderCards(){
   setView('cards'); setTitle(curSub.name + ' · ' + curMode.name);
   app.innerHTML = '';
-  if (curSub.id === 'maths' && curClass !== 'kg2'){
+  if (curSub.id === 'maths' && curClass !== 'kg2' && curMode.id === 'learn'){
     const chips = el('div', 'chips');
     for (let i = 0; i < 10; i++){
       const c = el('button', 'chip' + (i === mathTab ? ' on' : ''), (i * 10 + 1) + '–' + (i * 10 + 10));
@@ -984,7 +1438,7 @@ function renderCards(){
 
 /* ================= PICTURE BOOK (letter + picture + word, read aloud) ================= */
 function bookItems(){
-  if (curClass === 'kg2'){ const kb = kg2BookItems(); if (kb) return kb; }
+  { const kb = kg2BookItems(); if (kb) return kb; }
   const k = curSub.id + '.' + curMode.id;
   if (k === 'hindi.intro') return HI_INTRO;
   if (k === 'hindi.matra') return MATRAS.map(o => ({ big:o.ex, rom:o.rom, word:o.w + ' <span class="hi">· ' + o.en + '</span>', emo:'', say:o.ex + ' से ' + o.w, lang:'hi-IN', note:o.nm + ': ' + o.pl + '\nउदाहरण: ' + o.use }));
