@@ -71,7 +71,9 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .opt{min-height:76px;border-radius:22px;border:3px solid #e7dcc3;background:#fff;font:inherit;font-size:clamp(1.5rem,6vw,2.1rem);font-weight:800;cursor:pointer;padding:10px;color:#1f2937;transition:transform .12s}
 .opt:active{transform:scale(.95)}
 .opt.ok{background:#bbf7d0;border-color:#16a34a}
-.opt.bad{background:#fecaca;border-color:#dc2626;opacity:.7}
+.opt.bad{background:#f1f5f9;border-color:#cbd5e1;color:#64748b;opacity:.7}
+.opt.hint{background:#fef9c3;border-color:#facc15}
+.tile.ok{background:#bbf7d0}
 .opt:disabled{cursor:default}
 .result{text-align:center;padding:24px 12px}
 .result .stars{font-size:3rem;letter-spacing:6px}
@@ -109,7 +111,7 @@ body.calm .qcard.shake,body.calm .pulse{animation:none}
 
 <header class="top">
   <button class="icon" id="backBtn" aria-label="Back">←</button>
-  <div class="title" id="title">Class chuno</div>
+  <div class="title" id="title">Choose a class</div>
   <button class="icon" id="musicBtn" aria-label="Music on off" title="Music">🎵</button>
   <button class="icon" id="soundBtn" aria-label="Sound on off" title="Sound">🔊</button>
   <button class="icon" id="calmBtn" aria-label="Calm mode" title="Calm mode">🌙</button>
@@ -123,8 +125,8 @@ body.calm .qcard.shake,body.calm .pulse{animation:none}
 
 /* =====================================================================
    SETTINGS
-   MUSIC_URL: agar aap apna copyright-free mp3 file rakhna chahte ho (jaise music/kids.mp3),
-   to yahan uska naam likho. Khaali chhodne par built-in gentle melody chalegi.
+   MUSIC_URL: put the file path of your own copyright-free mp3 here (for example music/kids.mp3),
+   to write its path here. Leave it empty to play the built-in gentle melody.
    ===================================================================== */
 const MUSIC_URL = '';
 
@@ -167,7 +169,7 @@ const oops  = () => tone([196, 174.6], 0.3, 'triangle', 0.05);
 const tap   = () => tone([660], 0.15, 'sine', 0.05);
 
 /* ================= BACKGROUND MUSIC (original, copyright-free) ================= */
-let musicTimer = null, musicAudio = null;
+let musicTimer = null, musicAudio = null, musicGainNode = null;
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33,
                523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440, 523.25];
 function startMusic(){
@@ -188,7 +190,8 @@ function startMusic(){
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.035, t + 0.05);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-    o.connect(g); g.connect(c.destination);
+    if (!musicGainNode){ musicGainNode = c.createGain(); musicGainNode.connect(c.destination); }
+    o.connect(g); g.connect(musicGainNode);
     o.start(t); o.stop(t + 0.6);
   }, 450);
 }
@@ -197,26 +200,34 @@ function stopMusic(){
   if (musicAudio) musicAudio.pause();
 }
 
-/* ================= SPEECH ================= */
-function sayQueue(list){
-  if (!soundOn || !('speechSynthesis' in window)) return;
+/* ================= SPEECH (music dips while the voice speaks) ================= */
+let speakCount = 0;
+function duck(on){
   try{
-    speechSynthesis.cancel();
-    list.forEach(([t, l]) => {
-      const u = new SpeechSynthesisUtterance(t);
-      u.lang = l; u.rate = calm ? 0.7 : 0.85;
-      speechSynthesis.speak(u);
-    });
+    if (musicGainNode && actx) musicGainNode.gain.setTargetAtTime(on ? 0.12 : 1, actx.currentTime, 0.15);
+    if (musicAudio) musicAudio.volume = on ? 0.04 : 0.25;
   }catch(e){}
+}
+function speakUtter(u){
+  speakCount++; duck(true);
+  const done = () => { speakCount = Math.max(0, speakCount - 1); if (speakCount === 0) duck(false); };
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
 }
 function say(text, lang){
   if (!soundOn || !('speechSynthesis' in window)) return;
   try{
-    speechSynthesis.cancel();
+    speechSynthesis.cancel(); speakCount = 0;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang || 'en-US';
-    u.rate = calm ? 0.7 : 0.85;
-    speechSynthesis.speak(u);
+    u.lang = lang || 'en-US'; u.rate = calm ? 0.7 : 0.85;
+    speakUtter(u);
+  }catch(e){}
+}
+function sayQueue(list){
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel(); speakCount = 0;
+    list.forEach(([t, l]) => { const u = new SpeechSynthesisUtterance(t); u.lang = l; u.rate = calm ? 0.7 : 0.85; speakUtter(u); });
   }catch(e){}
 }
 
@@ -257,6 +268,10 @@ const SENTS = [
   { w:['It','is','a','hat'], e:'🎩' }
 ];
 
+MODES.english.unshift({ id:'sounds', name:'Sounds & Words', type:'cards', emo:'🔊' });
+MODES.hindi.push({ id:'w2', name:'2-letter words', type:'words', emo:'🔤' });
+MODES.maths.unshift({ id:'touch', name:'Count 1–10 (touch)', type:'touch', emo:'👆' });
+MODES.maths.push({ id:'neighbors', name:'Before & After', type:'cards', emo:'⬅️➡️' });
 const CLASSES = [
   { id:'kg', name:'KG 1', active:true },
   { id:'kg2', name:'KG-2', active:true },
@@ -345,16 +360,16 @@ function enNum(n){
 }
 /* Multiplication table tricks (English + Hindi) */
 const TRICKS = {
-  1:'Koi bhi number × 1 = wahi number. Ek se guna, number waisa hi rehta hai.',
-  2:'Double karo! 2 × 6 = 6 + 6 = 12. Ye sab Even numbers (जोड़े वाले) hain.',
-  3:'Answer ke digits jodo, 3 ya 3 ka multiple aayega: 3 × 4 = 12 → 1 + 2 = 3.',
-  4:'4 ka table = 2 ke table ko double karo. 4 × 3 = (2 × 3 = 6) × 2 = 12.',
-  5:'Answer hamesha 5 ya 0 par khatam hota hai. Pattern: 5, 10, 15, 20, 25 …',
-  6:'6 ka table = 3 ke table ko double karo. 6 × 4 = (3 × 4 = 12) × 2 = 24.',
-  7:'Har baar 7 jodo: 7, 14, 21, 28, 35, 42, 49, 56, 63, 70.',
-  8:'8 ka table = 4 ke table ko double karo. 8 × 3 = (4 × 3 = 12) × 2 = 24.',
-  9:'Finger trick: dono haath ki ungliyan rakho. Jis number ka table, uski ungli mod do. Mudi ungli se pehle = dahai (tens), baad me = ikai (ones). 9 × 3: 2 pehle, 7 baad = 27.',
-  10:'10 ka table: number ke aage ek zero lagao. 10 × 7 = 70.'
+  1:'Any number × 1 is the same number. Multiplying by 1 changes nothing.',
+  2:'Double it! 2 × 6 = 6 + 6 = 12. All answers are even numbers.',
+  3:'Add the digits of the answer; you get 3, 6 or 9. Example: 3 × 4 = 12, and 1 + 2 = 3.',
+  4:'The 4 table is the 2 table doubled. 4 × 3 = (2 × 3 = 6) × 2 = 12.',
+  5:'Answers always end in 5 or 0. Pattern: 5, 10, 15, 20, 25 …',
+  6:'The 6 table is the 3 table doubled. 6 × 4 = (3 × 4 = 12) × 2 = 24.',
+  7:'Keep adding 7: 7, 14, 21, 28, 35, 42, 49, 56, 63, 70.',
+  8:'The 8 table is the 4 table doubled. 8 × 3 = (4 × 3 = 12) × 2 = 24.',
+  9:'Finger trick: hold up both hands and fold down finger number n. Fingers before the folded one = tens, fingers after = ones. For 9 × 3: 2 fingers before, 7 after = 27.',
+  10:'10 table: add a zero to the number. 10 × 7 = 70.'
 };
 
 
@@ -378,10 +393,11 @@ const KG2_MODES = {
   ]
 };
 function modesFor(subId){ return curClass === 'kg2' ? KG2_MODES[subId] : MODES[subId]; }
-KG2_MODES.maths.push({ id:'reverse', name:'100 se 1 ulta ginti', type:'cards', emo:'🔢' });
-KG2_MODES.english.push({ id:'match-num', name:'मिलाओ: Word ↔ Number', type:'match', kind:'num', emo:'🔗' });
-KG2_MODES.hindi.push({ id:'match-hnum', name:'मिलाओ: शब्द ↔ संख्या', type:'match', kind:'hnum', emo:'🔗' });
-KG2_MODES.hindi.push({ id:'match-pic', name:'मिलाओ: शब्द ↔ चित्र', type:'match', kind:'pic', emo:'🔗' });
+KG2_MODES.english.unshift({ id:'warm', name:'Warm-up: KG 1 revision', type:'cards', emo:'🔁' });
+KG2_MODES.maths.push({ id:'reverse', name:'100 to 1 countdown', type:'cards', emo:'🔢' });
+KG2_MODES.english.push({ id:'match-num', name:'Match: Word ↔ Number', type:'match', kind:'num', emo:'🔗' });
+KG2_MODES.hindi.push({ id:'match-hnum', name:'Match: Hindi word ↔ Number', type:'match', kind:'hnum', emo:'🔗' });
+KG2_MODES.hindi.push({ id:'match-pic', name:'Match: Hindi word ↔ Picture', type:'match', kind:'pic', emo:'🔗' });
 KG2_MODES.english.push(
   { id:'sent',  name:'Sight Words & Sentences', type:'sentence', emo:'📝' }
 );
@@ -449,7 +465,7 @@ function hiAny(n){
 function kg2BookItems(){
   const k = curSub.id + '.' + curMode.id;
   if (k === 'english.pbook') return KG2_ALL.map(o => ({
-    big:o.en, rom:'', word:o.hi, emo:picHTML(o.en, o.emo), note:'श्रेणी: ' + o.cat + ' · ' + o.cathi,
+    big:o.en, rom:'', word:o.hi, emo:picHTML(o.en, o.emo), note:'Category: ' + o.cat + ' · ' + o.cathi,
     say:o.en, lang:'en-US', seq:[[o.en, 'en-US'], [o.hi, 'hi-IN']] }));
   if (k === 'hindi.shabd') return SHABD.map(s => ({
     big:s.w, rom:'', word:s.parts.join(' + ') + ' = ' + s.w, emo:'🧩',
@@ -459,7 +475,10 @@ function kg2BookItems(){
 }
 function kg2Cards(){
   const k = curSub.id + '.' + curMode.id;
+  if (k === 'english.warm') return EN_ABC.slice(0, 5).map(([L, w, e]) => ({ big:L, sub:w, emo:e, say:L + ' for ' + w, lang:'en-US' })).concat([1, 2, 3, 4, 5].map(n => ({ big:String(n), sub:enNum(n), emo:'', say:enNum(n), lang:'en-US' })));
   if (k === 'hindi.vilom') return VILOM.map(([a, b]) => ({ big:a, sub:'↔ ' + b, emo:'', say:a + ' का उल्टा ' + b, lang:'hi-IN' }));
+  if (k === 'english.sounds') return CVC.map(([w, e]) => ({ big:w, emo:e, say:w, lang:'en-US' }));
+  if (k === 'maths.neighbors') return Array.from({ length:10 }, (_, i) => { const n = i + 1; return { big:String(n), sub:'Before: ' + (n > 1 ? n - 1 : '—') + ' · After: ' + (n + 1), emo:'', say:(n > 1 ? (n - 1) + ', ' : '') + n + ', ' + (n + 1), lang:'en-US' }; });
   if (k === 'maths.reverse') return Array.from({ length:100 }, (_, i) => 100 - i).map(n => ({ big:String(n), sub:enAny(n) + '<br><span class="hi">' + hiAny(n) + '</span>', emo:'', seq:[[enAny(n), 'en-US'], [hiAny(n), 'hi-IN']] }));
   if (k === 'maths.shapes') return SHAPES.map(s => ({ big:s.en, sub:s.hi, emo:svgOf(s.svg), seq:[[s.en, 'en-US'], [s.hi, 'hi-IN']] }));
   return [];
@@ -469,22 +488,22 @@ function kg2Cards(){
 let picCat = -1;
 function renderPictures(){
   setView('pcards'); setTitle(curSub.name + ' · ' + curMode.name);
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   app.innerHTML = '';
   const chips = el('div', 'chips');
-  ['सब', ...KG2_CAT.map(c => c.name)].forEach((name, i) => {
+  ['All', ...KG2_CAT.map(c => c.name)].forEach((name, i) => {
     const c = el('button', 'chip' + (i - 1 === picCat ? ' on' : ''), name);
     c.onclick = () => { picCat = i - 1; renderPictures(); };
     chips.append(c);
   });
   app.append(chips);
   const list = picCat < 0 ? KG2_ALL : KG2_CAT[picCat].items.map(([en, hi, emo]) => ({ en, hi, emo }));
-  app.append(el('p', 'sub', 'Kisi bhi picture par tap karo: English aur Hindi dono mein naam sunai dega.'));
+  startLesson(list.map(o => ({ big:o.en, emo:o.emo, say:o.en, lang:'en-US' })));
+  app.append(el('p', 'sub', 'Tap any picture to hear its name in English and Hindi.'));
   const g = el('div', 'grid');
   list.forEach((o, i) => {
     const b = el('button', 'tile', '<div class="emo">' + picHTML(o.en, o.emo) + '</div><div class="small"><b>' + o.en + '</b><br><span class="hi">' + o.hi + '</span></div>');
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); sayQueue([[o.en, 'en-US'], [o.hi, 'hi-IN']]); };
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); seeItem(i); sayQueue([[o.en, 'en-US'], [o.hi, 'hi-IN']]); };
     g.append(b);
   });
   app.append(g);
@@ -493,12 +512,11 @@ function renderPictures(){
 /* ---------- Tables 11–20 with break-apart tips ---------- */
 let tableSel2 = 11;
 function trick2(n){
-  if (n === 11) return '11 ka table: digits repeat hote hain: 11, 22, 33, 44 … 99. 11 × 3 = 33.';
-  return '10 se guna karo, phir baaki (' + (n - 10) + ') ka guna jodo. Jaise ' + n + ' × 3 = 10 × 3 + ' + (n - 10) + ' × 3.';
+  if (n === 11) return '11 table: the digits repeat: 11, 22, 33, 44 … 99. 11 × 3 = 33.';
+  return 'Multiply 10 first, then the rest (' + (n - 10) + '). Example: ' + n + ' × 3 = 10 × 3 + ' + (n - 10) + ' × 3.';
 }
 function renderTables2(){
   setView('table2'); setTitle(curSub.name + ' · ' + curMode.name);
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   app.innerHTML = '';
   const chips = el('div', 'chips');
   for (let n = 11; n <= 20; n++){
@@ -508,24 +526,24 @@ function renderTables2(){
   }
   app.append(chips);
   const n = tableSel2;
-  app.append(el('div', 'trick', '<b>💡 Trick (tod kar gunaa)</b>' + trick2(n)));
+  startLesson(Array.from({ length:10 }, (_, k) => { const i = k + 1, p = n * i; return { big:n + ' × ' + i + ' = ' + p, emo:'', say:enAny(n) + ' times ' + enAny(i) + ' is ' + enAny(p), lang:'en-US' }; }));
+  app.append(el('div', 'trick', '<b>💡 Trick (break it apart)</b>' + trick2(n)));
   const g = el('div', 'grid');
   for (let i = 1; i <= 10; i++){
     const p = n * i;
     const b = el('button', 'tile', '<div class="eq">' + n + ' × ' + i + ' = ' + p + '</div><small>' + (10 * i) + ' + ' + ((n - 10) * i) + ' = ' + p + '</small>');
     b.style.setProperty('--c', TILE_COLORS[(i - 1) % TILE_COLORS.length]);
-    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); seeItem(i - 1);
       sayQueue([[enAny(n) + ' times ' + enAny(i) + ' is ' + enAny(p), 'en-US'], [hiAny(n) + ' गुणा ' + hiAny(i) + ', ' + hiAny(p), 'hi-IN']]); };
     g.append(b);
   }
   app.append(g);
-  app.append(el('p', 'sub', 'Tile par tap karo: English aur Hindi mein sunai dega.'));
+  app.append(el('p', 'sub', 'Tap a tile to hear it in English and Hindi.'));
 }
 
 /* ---------- Calculator (up to 4 digits per number) ---------- */
 function renderCalc(){
   setView('calc'); setTitle(curSub.name + ' · ' + curMode.name);
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   app.innerHTML = '';
   let S = { a:'', op:null, b:'', eq:false };
   const box = el('div', 'qcard');
@@ -557,7 +575,7 @@ function renderCalc(){
       if (S.eq){ S.eq = false; S.b = ''; S.op = null; }
       if (S.op && S.b !== ''){
         const r = calcR();
-        if (r === null){ reset(); dp.textContent = 'शून्य से भाग नहीं / Error'; ex.textContent = ''; return; }
+        if (r === null){ reset(); dp.textContent = 'Cannot divide by zero'; ex.textContent = ''; return; }
         S.a = String(r); S.b = '';
       }
       if (S.a === '') return;
@@ -566,7 +584,7 @@ function renderCalc(){
     else if (k === '='){
       if (!S.op || S.b === '') return;
       const r = calcR();
-      if (r === null){ reset(); dp.textContent = 'शून्य से भाग नहीं / Error'; ex.textContent = ''; return; }
+      if (r === null){ reset(); dp.textContent = 'Cannot divide by zero'; ex.textContent = ''; return; }
       sayQueue([[enAny(r), 'en-US'], [hiAny(r), 'hi-IN']]);
       S = { a:String(r), op:null, b:'', eq:true };
     }
@@ -584,7 +602,7 @@ function renderCalc(){
   eq.onclick = () => press('=');
   pad.append(eq);
   app.append(box, pad);
-  app.append(el('p', 'sub', 'Do number tak 4 digit tak. Jaise 1234 + 5678. = dabane par jawab English aur Hindi mein bolega.'));
+  app.append(el('p', 'sub', 'Up to 4 digits per number, e.g. 1234 + 5678. Press = to hear the answer in English and Hindi.'));
   show();
 }
 
@@ -598,14 +616,14 @@ function picHTML(en, emo){
 function renderWords(){
   const n = Number(curMode.id.slice(1)), list = WORDS[n];
   setView('words'); setTitle(curSub.name + ' · ' + curMode.name);
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   app.innerHTML = '';
-  app.append(el('p', 'sub', n + ' अक्षर वाले ' + list.length + ' शब्द। शब्द पर tap करो, सुनाई देगा।'));
+  app.append(el('p', 'sub', list.length + ' words with ' + n + ' letters. Tap a word to hear it.'));
+  startLesson(list.map(w => ({ big:w, emo:'', say:w, lang:'hi-IN' })));
   const g = el('div', 'grid');
   list.forEach((w, i) => {
     const b = el('button', 'tile', '<div class="big" style="font-size:2rem">' + w + '</div><small>' + n + ' अक्षर</small>');
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); say(w, 'hi-IN'); };
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); seeItem(i); say(w, 'hi-IN'); };
     g.append(b);
   });
   app.append(g);
@@ -620,10 +638,10 @@ function renderSentences(){
     app.innerHTML = '';
     const box = el('div', 'qcard result');
     box.append(el('div', 'stars', '⭐'.repeat(stars)));
-    box.append(el('p', '', 'सभी ' + SENTS.length + ' वाक्य बन गए!'));
+    box.append(el('p', '', 'All ' + SENTS.length + ' sentences done!'));
     const row = el('div', 'btnrow');
-    const again = el('button', 'btn', 'फिर से'); again.onclick = () => renderSentences();
-    const back = el('button', 'btn alt', 'मोड्स पर जाओ'); back.onclick = () => renderModes();
+    const again = el('button', 'btn', 'Again'); again.onclick = () => renderSentences();
+    const back = el('button', 'btn alt', 'Back to modes'); back.onclick = () => renderModes();
     row.append(again, back); box.append(row); app.append(box);
   };
   const show = () => {
@@ -632,7 +650,7 @@ function renderSentences(){
     const card = el('div', 'qcard');
     card.append(el('div', 'visual', s.e));
     const slot = el('div', 'prompt', '_ _ _ _');
-    card.append(slot, el('p', 'sub', 'शब्दों को सही क्रम में tap करो'));
+    card.append(slot, el('p', 'sub', 'Tap the words in the right order'));
     app.append(card);
     const built = [], used = new Set();
     const box = el('div', 'opts');
@@ -645,13 +663,12 @@ function renderSentences(){
           slot.textContent = built.join(' ');
           if (built.length === s.w.length){
             chime(); say(s.w.join(' '), 'en-US');
-            const nb = el('button', 'btn', si + 1 < SENTS.length ? 'अगला वाक्य →' : 'खत्म करो');
+            const nb = el('button', 'btn', si + 1 < SENTS.length ? 'Next sentence →' : 'Finish');
             nb.onclick = () => { si++; if (si >= SENTS.length) finish(); else show(); };
             box.replaceChildren(nb);
           }
         } else {
-          b.classList.add('bad'); oops(); mistakes++;
-          if (!calm){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+          b.classList.add('bad'); oops(); mistakes++; say(s.w.join(' '), 'en-US');
         }
       };
       box.append(b);
@@ -674,7 +691,7 @@ function renderMatch(kind){
     lang: kind === 'num' ? 'en-US' : 'hi-IN'
   }));
   let sel = null, done = 0, mistakes = 0;
-  app.append(el('p', 'sub', kind === 'num' ? 'English word ko sahi number se milao' : kind === 'hnum' ? 'Hindi shabd ko sahi number se milao' : 'Hindi shabd ko sahi picture se milao'));
+  app.append(el('p', 'sub', kind === 'num' ? 'Match the English word to the right number' : kind === 'hnum' ? 'Match the Hindi word to the right number' : 'Match the Hindi word to the right picture'));
   const wrap = el('div', 'mpair');
   const colL = el('div', 'mcol'), colR = el('div', 'mcol');
   const finish = () => {
@@ -684,10 +701,10 @@ function renderMatch(kind){
     app.innerHTML = '';
     const box = el('div', 'qcard result');
     box.append(el('div', 'stars', '⭐'.repeat(stars)));
-    box.append(el('p', '', 'सभी जोड़े मिल गए!'));
+    box.append(el('p', '', 'All pairs matched!'));
     const row = el('div', 'btnrow');
-    const again = el('button', 'btn', 'फिर से'); again.onclick = () => renderMatch(kind);
-    const back = el('button', 'btn alt', 'मोड्स पर जाओ'); back.onclick = () => renderModes();
+    const again = el('button', 'btn', 'Again'); again.onclick = () => renderMatch(kind);
+    const back = el('button', 'btn alt', 'Back to modes'); back.onclick = () => renderModes();
     row.append(again, back); box.append(row); app.append(box);
   };
   const onLeft = (t, p) => {
@@ -707,8 +724,12 @@ function renderMatch(kind){
       if (done === pairs.length) finish();
     } else {
       mistakes++; oops();
-      const a = sel; a.classList.add('bad'); t.classList.add('bad');
-      setTimeout(() => { a.classList.remove('bad'); t.classList.remove('bad'); a.classList.remove('sel'); }, 500);
+      const a = sel; a.classList.add('bad');
+      const rightOk = [...colR.children].find(x => x.dataset.id === a.dataset.id);
+      if (rightOk) rightOk.classList.add('hint');
+      const pr = pairs.find(x => x.id === Number(a.dataset.id));
+      if (pr) sayQueue([[pr.l, pr.lang]]);
+      setTimeout(() => { a.classList.remove('bad'); a.classList.remove('sel'); if (rightOk) rightOk.classList.remove('hint'); }, 900);
       sel = null;
     }
   };
@@ -728,6 +749,125 @@ function renderMatch(kind){
   app.append(wrap);
 }
 
+
+/* ================= LESSON LOOP: see & hear -> do -> 3-option mini quiz ================= */
+let lesson = null;
+function startLesson(items){ lesson = { items, seen:new Set() }; }
+function seeItem(i){
+  if (!lesson) return;
+  if (!lesson.seen.has(i)){ lesson.seen.add(i); addDaily(1); }
+  if (lesson.seen.size >= lesson.items.length) showMiniBtn();
+}
+function showMiniBtn(){
+  if (document.getElementById('miniBtn')) return;
+  const row = el('div', 'btnrow'); row.id = 'miniBtn';
+  const b = el('button', 'btn', 'Mini quiz (3 options)');
+  b.onclick = () => miniQuiz();
+  row.append(b); app.append(row);
+}
+function addDaily(n){
+  const d = new Date().toDateString();
+  const g = LS.get('kids-daily', { date:'', n:0 });
+  if (g.date !== d){ g.date = d; g.n = 0; }
+  g.n += n; LS.set('kids-daily', g);
+}
+function dailyText(){
+  const d = new Date().toDateString();
+  const g = LS.get('kids-daily', { date:'', n:0 });
+  const n = g.date === d ? g.n : 0;
+  return "Today's goal: " + Math.min(n, 10) + ' / 10 (about 5–10 minutes)' + (n >= 10 ? ' · Done!' : '');
+}
+function learnedAdd(items){
+  const L = LS.get('kids-learned', []);
+  items.forEach(it => { if (!L.some(x => x.big === it.big && x.lang === it.lang)) L.push({ big:it.big, emo:it.emo || '', say:it.say, lang:it.lang }); });
+  LS.set('kids-learned', L.slice(-40));
+}
+function miniQuiz(){
+  if (!lesson || !lesson.items.length) return;
+  const items = lesson.items, learned = LS.get('kids-learned', []);
+  const pool = shuffle(items), qs = [];
+  for (let i = 0; i < 3; i++){
+    const c = (i === 2 && learned.length) ? pick(learned) : pool[i % pool.length];
+    const others = [];
+    shuffle(items.concat(learned)).filter(x => x.big !== c.big).forEach(x => { if (others.length < 2 && !others.some(o => o.big === x.big)) others.push(x); });
+    qs.push({ c, opts: shuffle([c, ...others]) });
+  }
+  renderMini(qs, 0, 0);
+}
+function renderMini(qs, idx, correct){
+  if (idx >= qs.length){ finishMini(correct); return; }
+  const q = qs[idx];
+  app.innerHTML = '';
+  const pr = el('div', 'progress'); pr.append(el('i')); pr.firstChild.style.width = (idx / qs.length * 100) + '%'; app.append(pr);
+  const card = el('div', 'qcard');
+  if (q.c.emo) card.append(el('div', 'visual', q.c.emo));
+  card.append(el('div', 'prompt', 'Tap the right answer'));
+  const rp = el('button', 'replay', '🔊 Listen again'); rp.onclick = () => say(q.c.say, q.c.lang);
+  card.append(rp);
+  app.append(card);
+  const og = el('div', 'opts');
+  let firstTry = true;
+  q.opts.forEach(o => {
+    const b = el('button', 'opt', o.big);
+    b.onclick = () => {
+      if (b.disabled) return;
+      if (o.big === q.c.big){
+        b.classList.add('ok'); chime(); addDaily(1);
+        if (firstTry) correct++;
+        og.querySelectorAll('.opt').forEach(x => x.disabled = true);
+        setTimeout(() => renderMini(qs, idx + 1, correct), 900);
+      } else {
+        firstTry = false; oops(); b.classList.add('bad'); b.disabled = true;
+        const right = [...og.children].find(x => x.textContent === q.c.big);
+        if (right) right.classList.add('hint');
+        say(q.c.say, q.c.lang);
+      }
+    };
+    og.append(b);
+  });
+  app.append(og);
+  say(q.c.say, q.c.lang);
+}
+function finishMini(correct){
+  const stars = correct === 3 ? 3 : correct === 2 ? 2 : 1;
+  saveBest(curSub.id, curMode.id, stars);
+  if (lesson) learnedAdd(lesson.items);
+  chime();
+  app.innerHTML = '';
+  const box = el('div', 'qcard result');
+  box.append(el('div', 'stars', '⭐'.repeat(stars)));
+  box.append(el('p', '', 'Correct on first try: ' + correct + ' / 3'));
+  const row = el('div', 'btnrow');
+  const again = el('button', 'btn', 'Try again'); again.onclick = () => miniQuiz();
+  const back = el('button', 'btn alt', 'Back to modes'); back.onclick = () => renderModes();
+  row.append(again, back); box.append(row); app.append(box);
+}
+
+/* ---------- Count 1–10 by touching objects ---------- */
+function renderTouch(){
+  setView('touch'); setTitle(curSub.name + ' · ' + curMode.name);
+  app.innerHTML = '';
+  const items = Array.from({ length:10 }, (_, k) => ({ big:String(k + 1), emo:'🍎'.repeat(k + 1), say:enNum(k + 1), lang:'en-US' }));
+  startLesson(items);
+  const cnt = el('div', 'cdisp', '0');
+  app.append(cnt, el('p', 'sub', 'Tap each apple once. Every tap counts and says the number.'));
+  let counted = 0;
+  const g = el('div', 'grid');
+  for (let i = 0; i < 10; i++){
+    const b = el('button', 'tile', '<div class="emo">🍎</div><div class="small">' + (i + 1) + '</div>');
+    b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
+    b.onclick = () => {
+      if (b.disabled) return;
+      b.disabled = true; b.classList.add('ok'); counted++;
+      cnt.textContent = String(counted);
+      sayQueue([[enNum(counted), 'en-US'], [HI_NUMS[counted], 'hi-IN']]);
+      seeItem(counted - 1);
+    };
+    g.append(b);
+  }
+  app.append(g);
+}
+
 /* ================= STARS ================= */
 function progAll(){ return LS.get('kids-prog', {}); }
 function progKey(subId, modeId){ return (curClass === 'kg2' ? 'kg2.' : '') + subId + '.' + modeId; }
@@ -744,12 +884,12 @@ function setTitle(t){ $('#title').textContent = t; }
 function setView(v){ view = v; window.scrollTo(0, 0); }
 
 function renderClass(){
-  setView('class'); setTitle('Class chuno');
-  app.innerHTML = '<p class="sub">Kaun si class ke bachche ke liye?</p>';
+  setView('class'); setTitle('Choose a class');
+  app.innerHTML = '<p class="sub">Which class is this for?</p>';
   const g = el('div', 'grid');
   CLASSES.forEach((c, i) => {
     const b = el('button', 'tile' + (c.active ? '' : ' soon'),
-      '<div class="emo">' + (c.active ? '🧸' : '🔒') + '</div><div class="big" style="font-size:1.25rem">' + c.name + '</div><div class="small">' + (c.active ? 'Abhi shuru karo' : 'Coming Soon') + '</div>');
+      '<div class="emo">' + (c.active ? '🧸' : '🔒') + '</div><div class="big" style="font-size:1.25rem">' + c.name + '</div><div class="small">' + (c.active ? 'Start now' : 'Coming Soon') + '</div>');
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
     if (c.active) b.onclick = () => { tap(); curClass = c.id; renderSubjects(); };
     else b.disabled = true;
@@ -759,8 +899,9 @@ function renderClass(){
 }
 
 function renderSubjects(){
-  setView('subject'); setTitle('Subject chuno');
-  app.innerHTML = '<p class="sub">' + (curClass === 'kg2' ? 'KG-2' : 'KG 1') + ' · Subject chuno</p>';
+  setView('subject'); setTitle('Choose a subject');
+  app.innerHTML = '<p class="sub">' + (curClass === 'kg2' ? 'KG-2' : 'KG 1') + ' · Choose a subject</p>';
+  app.append(el('p', 'sub', dailyText()));
   const g = el('div', 'grid');
   (curClass === 'kg2' ? SUBJECTS_KG2 : SUBJECTS).forEach(s => {
     const b = el('button', 'tile', '<div class="emo">' + s.emo + '</div><div class="big" style="font-size:1.3rem">' + s.name + '</div><div class="small">⭐ ' + subTotal(s.id) + '</div>');
@@ -772,12 +913,12 @@ function renderSubjects(){
 }
 
 function renderModes(){
-  setView('mode'); setTitle(curSub.name + ' · Mode chuno');
-  app.innerHTML = '<p class="sub">' + curSub.name + ' ke modes</p>';
+  setView('mode'); setTitle(curSub.name + ' · Choose a mode');
+  app.innerHTML = '<p class="sub">' + curSub.name + ' modes</p>';
   const g = el('div', 'grid');
   modesFor(curSub.id).forEach((m, i) => {
     const st = bestOf(curSub.id, m.id);
-    const b = el('button', 'tile', '<div class="emo">' + m.emo + '</div><div class="big" style="font-size:1.1rem">' + m.name + '</div><div class="small">' + (st ? '⭐'.repeat(st) : (m.type === 'quiz' ? 'Abhi nahi khela' : 'Padho aur suno')) + '</div>');
+    const b = el('button', 'tile', '<div class="emo">' + m.emo + '</div><div class="big" style="font-size:1.1rem">' + m.name + '</div><div class="small">' + (st ? '⭐'.repeat(st) : (m.type === 'quiz' ? 'Not played yet' : 'Read and listen')) + '</div>');
     b.style.setProperty('--c', TILE_COLORS[(i + 2) % TILE_COLORS.length]);
     b.onclick = () => { tap(); curMode = m; startMode(); };
     g.append(b);
@@ -787,6 +928,7 @@ function renderModes(){
 
 function startMode(){
   if (curMode.type === 'link'){ location.href = curMode.href; return; }
+  if (curMode.type === 'touch'){ renderTouch(); return; }
   if (curMode.type === 'match'){ renderMatch(curMode.kind); return; }
   if (curMode.type === 'words'){ renderWords(); return; }
   if (curMode.type === 'sentence'){ renderSentences(); return; }
@@ -818,7 +960,6 @@ function cardsFor(){
 function renderCards(){
   setView('cards'); setTitle(curSub.name + ' · ' + curMode.name);
   app.innerHTML = '';
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   if (curSub.id === 'maths' && curClass !== 'kg2'){
     const chips = el('div', 'chips');
     for (let i = 0; i < 10; i++){
@@ -828,12 +969,14 @@ function renderCards(){
     }
     app.append(chips);
   }
-  app.append(el('p', 'sub', 'Kisi bhi card par tap karo, awaaz sunai degi.'));
+  app.append(el('p', 'sub', 'Tap any card to hear it.'));
+  const items = cardsFor();
+  startLesson(items);
   const g = el('div', 'grid');
-  cardsFor().forEach((c, i) => {
+  items.forEach((c, i) => {
     const b = el('button', 'tile', (c.emo ? '<div class="emo">' + c.emo + '</div>' : '') + '<div class="big">' + c.big + '</div>' + (c.sub ? '<div class="small">' + c.sub + '</div>' : ''));
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); if (c.seq) sayQueue(c.seq); else say(c.say, c.lang); };
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); seeItem(i); if (c.seq) sayQueue(c.seq); else say(c.say, c.lang); };
     g.append(b);
   });
   app.append(g);
@@ -856,9 +999,10 @@ function renderBook(){
   setView('book'); setTitle(curSub.name + ' · ' + curMode.name);
   app.innerHTML = '';
   const items = bookItems();
+  startLesson(items);
   bookIdx = 0;
   const card = el('div', 'book');
-  const L = el('div', 'bletter'), R = el('div', 'bsub'), E = el('div', 'bemo'), W = el('div', 'bword'), H = el('div', 'bhint', 'Tap karo, phir se sunai dega');
+  const L = el('div', 'bletter'), R = el('div', 'bsub'), E = el('div', 'bemo'), W = el('div', 'bword'), H = el('div', 'bhint', 'Tap to hear it again');
   card.append(L, R, E, W, H);
 
   const nav = el('div', 'bnav');
@@ -871,9 +1015,10 @@ function renderBook(){
 
   function show(i, speak){
     bookIdx = (i + items.length) % items.length;
+    seeItem(bookIdx);
     const it = items[bookIdx];
     L.textContent = it.big; R.textContent = it.rom || ''; E.innerHTML = it.emo; W.innerHTML = it.word;
-    H.textContent = it.note || 'Tap karo, phir se sunai dega';
+    H.textContent = it.note || 'Tap to hear it again';
     cnt.textContent = (bookIdx + 1) + ' / ' + items.length;
     [...dots.children].forEach((d, j) => d.classList.toggle('on', j === bookIdx));
     card.classList.remove('pulse'); void card.offsetWidth; card.classList.add('pulse');
@@ -900,7 +1045,6 @@ const BARA_M = ['','ा','ि','ी','ु','ू','े','ै','ो','ौ','ं','
 let baraSel = 0;
 function renderBarakhadi(){
   setView('bara'); setTitle(curSub.name + ' · ' + curMode.name);
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   app.innerHTML = '';
   const chips = el('div', 'chips');
   HI_VYAN.forEach((v, i) => {
@@ -910,13 +1054,14 @@ function renderBarakhadi(){
   });
   app.append(chips);
   const base = HI_VYAN[baraSel][0];
-  app.append(el('div', 'trick', '<b>📝 ' + base + ' ki बारहखड़ी</b>' + base + ' + मात्रा = नया अक्षर। किसी भी tile par tap karo.'));
+  startLesson(BARA_M.map(mm => ({ big:base + mm, emo:'', say:base + mm, lang:'hi-IN' })));
+  app.append(el('div', 'trick', '<b>📝 ' + base + ' — Barakhadi</b>' + base + ' + matra = a new sound. Tap any tile.'));
   const g = el('div', 'grid');
   BARA_M.forEach((mm, i) => {
     const f = base + mm;
     const b = el('button', 'tile', '<div class="big">' + f + '</div><small>' + (mm ? base + ' + ' + mm : base + ' (मूल अक्षर)') + '</small>');
     b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); say(f, 'hi-IN'); };
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); seeItem(i); say(f, 'hi-IN'); };
     g.append(b);
   });
   app.append(g);
@@ -926,7 +1071,6 @@ function renderBarakhadi(){
 let tableSel = 1;
 function renderTables(){
   setView('table'); setTitle(curSub.name + ' · ' + curMode.name);
-  saveBest(curSub.id, curMode.id, Math.max(1, bestOf(curSub.id, curMode.id)));
   app.innerHTML = '';
   const chips = el('div', 'chips');
   for (let i = 1; i <= 10; i++){
@@ -936,18 +1080,19 @@ function renderTables(){
   }
   app.append(chips);
   const n = tableSel;
+  startLesson(Array.from({ length:10 }, (_, k) => { const i = k + 1, p = n * i; return { big:n + ' × ' + i + ' = ' + p, emo:'', say:enNum(n) + ' times ' + enNum(i) + ' is ' + enNum(p), lang:'en-US' }; }));
   app.append(el('div', 'trick', '<b>💡 Trick</b>' + TRICKS[n]));
   const g = el('div', 'grid');
   for (let i = 1; i <= 10; i++){
     const p = n * i;
     const b = el('button', 'tile', '<div class="eq">' + n + ' × ' + i + ' = ' + p + '</div><small>' + HI_NUMS[n] + ' × ' + HI_NUMS[i] + ' = ' + HI_NUMS[p] + '</small>');
     b.style.setProperty('--c', TILE_COLORS[(i - 1) % TILE_COLORS.length]);
-    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+    b.onclick = () => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); seeItem(i - 1);
       sayQueue([[enNum(n) + ' times ' + enNum(i) + ' is ' + enNum(p), 'en-US'], [HI_NUMS[n] + ' गुणा ' + HI_NUMS[i] + ', ' + HI_NUMS[p], 'hi-IN']]); };
     g.append(b);
   }
   app.append(g);
-  app.append(el('p', 'sub', 'Kisi bhi tile par tap karo, English aur Hindi dono mein sunai dega.'));
+  app.append(el('p', 'sub', 'Tap any tile to hear it in English and Hindi.'));
 }
 
 /* ================= TOP BAR ================= */
@@ -963,7 +1108,7 @@ function paintButtons(){
   $('#soundBtn').classList.toggle('off', !soundOn);
   $('#musicBtn').textContent = musicOn ? '🎵' : '🔈';
   $('#musicBtn').classList.toggle('off', !musicOn);
-  $('#musicBtn').title = musicOn ? 'Music band karo' : 'Music chalu karo';
+  $('#musicBtn').title = musicOn ? 'Stop music' : 'Start music';
   $('#calmBtn').textContent = calm ? '☀️' : '🌙';
   document.body.classList.toggle('calm', calm);
 }

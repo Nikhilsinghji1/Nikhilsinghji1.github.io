@@ -98,10 +98,10 @@ h1{font-size:1.5rem;margin-bottom:.3rem}
 
   <!-- Level picker (shown when no ?level= is given) -->
   <section id="picker" hidden>
-    <h1>Quiz level chuno</h1>
-    <p class="lead">Har level me 20 MCQ, har question ka timer, aur har question ke liye Hindi/English ka option.</p>
+    <h1>Choose a quiz level</h1>
+    <p class="lead">20 multiple-choice questions per level, a timer for each question, and a Hindi/English option for each question.</p>
     <div class="lvls">
-      <a class="lvl" href="quiz.html?level=iti"><b>ITI</b><span>Electrician aur basic electrical</span></a>
+      <a class="lvl" href="quiz.html?level=iti"><b>ITI</b><span>Electrician and basic electrical</span></a>
       <a class="lvl" href="quiz.html?level=diploma"><b>Diploma</b><span>AC, machines, measurements</span></a>
       <a class="lvl" href="quiz.html?level=btech"><b>B.Tech</b><span>Power systems, control, electronics</span></a>
     </div>
@@ -109,8 +109,8 @@ h1{font-size:1.5rem;margin-bottom:.3rem}
 
   <!-- Branch picker (Electrical / Mechanical), shown after a level is chosen -->
   <section id="bpicker" hidden>
-    <h1 id="bTitle">Branch chuno</h1>
-    <p class="lead">Electrical ya Mechanical, kaunsa quiz dena hai?</p>
+    <h1 id="bTitle">Choose a branch</h1>
+    <p class="lead">Electrical or Mechanical: which quiz do you want to take?</p>
     <div class="lvls">
       <a class="lvl" id="bElec" href="#"><b>Electrical</b><span>Ohm's law, AC/DC, transformer, motor, power system</span></a>
       <a class="lvl" id="bMech" href="#"><b>Mechanical</b><span>Lever, gear, pulley, pipe, stress, fitter/machinist basics</span></a>
@@ -122,7 +122,7 @@ h1{font-size:1.5rem;margin-bottom:.3rem}
     <div class="qtop">
       <div class="lvlname" id="lvlname"></div>
       <div class="clocks">
-        <span>Is question ka time: <b id="qClock">00:00</b></span>
+        <span>Time for this question: <b id="qClock">00:00</b></span>
         <span>Total time: <b id="tClock">00:00</b></span>
       </div>
       <div class="bar"><i id="pfill"></i></div>
@@ -154,14 +154,14 @@ h1{font-size:1.5rem;margin-bottom:.3rem}
       <div class="big" id="resScore"></div>
       <div class="sub" id="resSub"></div>
     </div>
-    <h3 style="margin:14px 0 8px;color:#1e3a5f">Har question ka time</h3>
+    <h3 style="margin:14px 0 8px;color:#1e3a5f">Time per question</h3>
     <table class="tbl">
       <thead><tr><th>#</th><th>Result</th><th>Time</th></tr></thead>
       <tbody id="resRows"></tbody>
     </table>
     <h3 style="margin:14px 0 8px;color:#1e3a5f">Galat questions (sahi jawab)</h3>
     <div class="wrong-list" id="wrongList"></div>
-    <button class="btn primary restart" id="restartBtn" type="button">Dobara shuru karo</button>
+    <button class="btn primary restart" id="restartBtn" type="button">Start again</button>
   </section>
 
 </main>
@@ -244,7 +244,7 @@ function loadLevel(lv, br){
   const f = QUIZ_FILES[br] && QUIZ_FILES[br][lv];
   if (!f){
     $('#bpicker').hidden = false;
-    showMsg('#bpicker', 'Ye quiz abhi ready nahi hai.');
+    showMsg('#bpicker', 'This quiz is not ready yet.');
     return;
   }
   const sc = document.createElement('script');
@@ -253,14 +253,14 @@ function loadLevel(lv, br){
     const data = window[f[1]];
     if (!Array.isArray(data) || !data.length){
       $('#bpicker').hidden = false;
-      showMsg('#bpicker', 'Is quiz ke questions load nahi hue.');
+      showMsg('#bpicker', 'The questions for this quiz did not load.');
       return;
     }
     startQuiz({ name: LEVEL_NAMES[lv] + ' · ' + BRANCH_NAMES[br], items: data.map(normalize) });
   };
   sc.onerror = () => {
     $('#bpicker').hidden = false;
-    showMsg('#bpicker', f[0] + ' file nahi mili. Folder check karo.');
+    showMsg('#bpicker', f[0] + ' file not found. Check the folder.');
   };
   document.head.appendChild(sc);
 }
@@ -272,7 +272,7 @@ if (!LEVEL_NAMES[level]){
   $('#picker').hidden = false;
 } else if (branch !== 'elec' && branch !== 'mech'){
   $('#bpicker').hidden = false;
-  $('#bTitle').textContent = LEVEL_NAMES[level] + ' level: branch chuno';
+  $('#bTitle').textContent = LEVEL_NAMES[level] + ' level: choose a branch';
   $('#bElec').href = 'quiz.html?level=' + level + '&branch=elec';
   $('#bMech').href = 'quiz.html?level=' + level + '&branch=mech';
 } else {
@@ -453,7 +453,7 @@ function startQuiz(L){
     const wrongIdx = ans.map((a, i) => (a && a !== 'skip' && !a.ok) ? i : -1).filter(i => i >= 0);
     if (!wrongIdx.length){
       const p = document.createElement('p');
-      p.textContent = 'Koi galat jawab nahi. Shabash!';
+      p.textContent = 'No wrong answers. Well done!';
       wl.append(p);
     }
     wrongIdx.forEach(i => {

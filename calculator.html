@@ -337,15 +337,15 @@ input,select,button{-webkit-user-select:text;user-select:text}
         <div class="sbig" id="sBig">0</div>
       </div>
       <div class="skeys" id="sKeys"></div>
-      <p class="shint">Deg / Rad trig functions par asar karta hai. Bracket apne aap band ho jaata hai, jaise sin(30 bina ")" ke bhi chalega.</p>
+      <p class="shint">Affects the Deg / Rad trig functions. Brackets close automatically, so sin(30 without ")" also works.</p>
     </section>
 
     <section class="screen" data-screen="formula" hidden>
       <div class="fsearch">
-        <input id="fq" type="search" placeholder="Formula dhoondo (jaise ohm, torque, cable)" aria-label="Search formulas">
+        <input id="fq" type="search" placeholder="Search for a formula (such as Ohm, torque, cable)" aria-label="Search formulas">
       </div>
       <div id="flist"></div>
-      <p class="fempty" id="fempty" hidden>Is naam ka koi formula nahi mila.</p>
+      <p class="fempty" id="fempty" hidden>No formula found with this name.</p>
     </section>
   </main>
 
@@ -381,13 +381,13 @@ function readNum(inp, label){
   const t = (inp.value || '').trim();
   if (t === '') return NaN;
   const n = Number(t);
-  if (!isFinite(n)) throw new Error(label + ': sahi number daalo.');
+  if (!isFinite(n)) throw new Error(label + ': enter a valid number.');
   return n;
 }
 // A value that must be given and must be greater than zero.
 function must(label, x){
-  if (isNaN(x)) throw new Error(label + ' daalo.');
-  if (x <= 0) throw new Error(label + ' 0 se bada hona chahiye.');
+  if (isNaN(x)) throw new Error(label + ' is required.');
+  if (x <= 0) throw new Error(label + ' must be greater than 0.');
   return x;
 }
 // Formats a number for display. Very large or very small numbers use exponent form.
@@ -416,7 +416,7 @@ const ELEC = [
   {
     short: "Ohm's Law",
     title: "Ohm's Law & DC Power",
-    sub: 'Koi 2 values daalo, baaki apne aap nikal jaayengi.',
+    sub: 'Enter any 2 values; the rest will be calculated automatically.',
     fields: [
       { k:'V', label:'Voltage (V)', unit:'V', ph:'eg. 12' },
       { k:'I', label:'Current (I)', unit:'A', ph:'eg. 2' },
@@ -436,7 +436,7 @@ const ELEC = [
       else if (have('V') && have('P')){ I = P / V; R = V * V / P; }
       else if (have('I') && have('P')){ V = P / I; R = P / (I * I); }
       else if (have('R') && have('P')){ I = Math.sqrt(P / R); V = Math.sqrt(P * R); }
-      else throw new Error('Kam se kam 2 values daalo.');
+      else throw new Error('Enter at least 2 values.');
       const tg = k => have(k) ? 'diya' : 'nikla';
       return [
         { label:'Voltage', value:fmt(V), unit:'V', tag:tg('V') },
@@ -451,7 +451,7 @@ const ELEC = [
   {
     short: 'AC Power',
     title: 'AC Power (1-Phase & 3-Phase)',
-    sub: 'Voltage, current aur power factor se kVA, kW, kVAR nikalo.',
+    sub: 'Find kVA, kW and kVAR from voltage, current and power factor.',
     fields: [
       { k:'V', label:'Voltage (V, line)', unit:'V', ph:'eg. 415' },
       { k:'I', label:'Current (I)', unit:'A', ph:'eg. 10' },
@@ -461,8 +461,8 @@ const ELEC = [
     calc: (v, u) => {
       const V = must('Voltage', v.V);
       const I = must('Current', v.I);
-      if (isNaN(v.PF)) throw new Error('Power factor daalo (0 se 1).');
-      if (v.PF <= 0 || v.PF > 1) throw new Error('Power factor 0.01 se 1 ke beech hona chahiye.');
+      if (isNaN(v.PF)) throw new Error('Enter the power factor (0 to 1).');
+      if (v.PF <= 0 || v.PF > 1) throw new Error('Power factor must be between 0.01 and 1.');
       const k = u.ph === '3' ? Math.sqrt(3) : 1;
       const S = V * I * k;
       const P = S * v.PF;
@@ -478,7 +478,7 @@ const ELEC = [
   {
     short: 'Voltage Drop',
     title: 'Voltage Drop (Cable)',
-    sub: 'Size aur length se voltage drop. Sirf resistance use hota hai, final check IS/IEC se karo.',
+    sub: 'Voltage drop from size and length. Only resistance is used; do the final check against IS/IEC.',
     fields: [
       { k:'L', label:'Cable length (one way)', unit:'m', ph:'eg. 50' },
       { k:'I', label:'Load current (I)', unit:'A', ph:'eg. 20' },
@@ -500,8 +500,8 @@ const ELEC = [
       if (!isNaN(v.Vs)){
         const pct = Vd / must('Supply voltage', v.Vs) * 100;
         rows.push({ label:'Voltage drop', value:fmt(pct, 2), unit:'%', tag:'nikla' });
-        rows.push({ label:'Lighting limit (3%)', value: pct <= 3 ? '✓ Theek hai' : '✗ Zyada', unit:'', tag:'nikla' });
-        rows.push({ label:'Feeder limit (5%)', value: pct <= 5 ? '✓ Theek hai' : '✗ Zyada', unit:'', tag:'nikla' });
+        rows.push({ label:'Lighting limit (3%)', value: pct <= 3 ? '✓ OK' : '✗ Zyada', unit:'', tag:'nikla' });
+        rows.push({ label:'Feeder limit (5%)', value: pct <= 5 ? '✓ OK' : '✗ Zyada', unit:'', tag:'nikla' });
       }
       return rows;
     }
@@ -510,7 +510,7 @@ const ELEC = [
   {
     short: 'Energy & Bill',
     title: 'Electrical Energy & Bill',
-    sub: 'Power aur roz ke ghante se units (kWh), Joules aur ₹ bill.',
+    sub: 'Units (kWh), joules and ₹ bill from power and daily hours.',
     fields: [
       { k:'P', label:'Appliance power', unit:'W', ph:'eg. 1500' },
       { k:'H', label:'Hours per day', unit:'h', ph:'eg. 5' },
@@ -522,7 +522,7 @@ const ELEC = [
       const H = must('Hours per day', v.H);
       const D = isNaN(v.D) ? 30 : must('Days per month', v.D);
       const Rt = isNaN(v.Rt) ? 7 : v.Rt;
-      if (Rt < 0) throw new Error('Rate negative nahi ho sakta.');
+      if (Rt < 0) throw new Error('Rate cannot be negative.');
       const kWhDay = P * H / 1000;
       const kWhMonth = kWhDay * D;
       return [
@@ -538,7 +538,7 @@ const ELEC = [
   {
     short: 'Transformer',
     title: 'Transformer Ratio & Rating',
-    sub: 'Single-phase transformer. Secondary voltage ya dono turns daalo.',
+    sub: 'Single-phase transformer. Enter the secondary voltage or both turns.',
     fields: [
       { k:'V1', label:'Primary voltage (V1)', unit:'V', ph:'eg. 11000' },
       { k:'V2', label:'Secondary voltage (V2) – optional', unit:'V', ph:'eg. 230' },
@@ -552,7 +552,7 @@ const ELEC = [
       if (!isNaN(v.N2)) must('Secondary turns', v.N2);
       let V2 = v.V2;
       if (isNaN(V2)){
-        if (isNaN(v.N1) || isNaN(v.N2)) throw new Error('Secondary voltage ya dono turns (N1 aur N2) daalo.');
+        if (isNaN(v.N1) || isNaN(v.N2)) throw new Error('Enter the secondary voltage or both turns (N1 and N2).');
         V2 = V1 * v.N2 / v.N1;
       } else {
         must('Secondary voltage', V2);
@@ -580,7 +580,7 @@ const ELEC = [
   {
     short: 'Motor & Cap',
     title: 'Motor FLC & Capacitor kVAR',
-    sub: 'Approximate value. Final check motor ki nameplate se karo.',
+    sub: 'Approximate value. Do the final check against the motor nameplate.',
     fields: [
       { k:'kW', label:'Motor output power', unit:'kW', ph:'eg. 7.5' },
       { k:'V', label:'Supply voltage', unit:'V', ph:'eg. 415' },
@@ -592,16 +592,16 @@ const ELEC = [
     calc: (v, u) => {
       const kW = must('Motor power', v.kW);
       const V = must('Supply voltage', v.V);
-      if (isNaN(v.PF)) throw new Error('Existing power factor daalo.');
-      if (v.PF <= 0 || v.PF > 1) throw new Error('Power factor 0.01 se 1 ke beech hona chahiye.');
+      if (isNaN(v.PF)) throw new Error('Enter the existing power factor.');
+      if (v.PF <= 0 || v.PF > 1) throw new Error('Power factor must be between 0.01 and 1.');
       const eff = (isNaN(v.Eff) ? 90 : must('Efficiency', v.Eff)) / 100;
-      if (eff > 1) throw new Error('Efficiency 100% se zyada nahi ho sakti.');
+      if (eff > 1) throw new Error('Efficiency cannot be more than 100%.');
       const k = u.ph === '3' ? Math.sqrt(3) : 1;
       const I = kW * 1000 / (k * V * v.PF * eff);
       const rows = [ { label:'Full load current (FLC)', value:fmt(I, 2), unit:'A', tag:'nikla' } ];
       if (!isNaN(v.PFt)){
-        if (v.PFt <= 0 || v.PFt > 1) throw new Error('Target PF 0.01 se 1 ke beech hona chahiye.');
-        if (v.PFt <= v.PF) throw new Error('Target PF existing PF se zyada hona chahiye.');
+        if (v.PFt <= 0 || v.PFt > 1) throw new Error('Target PF must be between 0.01 and 1.');
+        if (v.PFt <= v.PF) throw new Error('Target PF must be higher than the existing PF.');
         const Qc = kW * (Math.tan(Math.acos(v.PF)) - Math.tan(Math.acos(v.PFt)));
         rows.push({ label:'Capacitor bank', value:fmt(Qc, 2), unit:'kVAR', tag:'nikla' });
       }
@@ -618,7 +618,7 @@ const MECH = [
   {
     short: 'Force & Work',
     title: 'Force, Work & Power',
-    sub: 'F = m × a, W = F × d, P = W ÷ t. Jitna jaanna ho utna daalo.',
+    sub: 'F = m × a, W = F × d, P = W ÷ t. Enter as much as you know.',
     fields: [
       { k:'m', label:'Mass (m)', unit:'kg', ph:'eg. 10' },
       { k:'a', label:'Acceleration (a)', unit:'m/s²', ph:'9.81', def:'9.81' },
@@ -636,7 +636,7 @@ const MECH = [
         rows.push({ label:'Work (W = F × d)', value:fmt(W), unit:'J', tag:'nikla' });
       }
       if (!isNaN(v.t)){
-        if (W === undefined) throw new Error('Power ke liye distance (d) bhi daalo.');
+        if (W === undefined) throw new Error('Also enter the distance (d) for power.');
         const P = W / must('Time', v.t);
         rows.push({ label:'Power (P = W ÷ t)', value:fmt(P), unit:'W', tag:'nikla' });
         rows.push({ label:'Power', value:fmt(P / 745.7, 4), unit:'HP', tag:'nikla' });
@@ -648,7 +648,7 @@ const MECH = [
   {
     short: 'Torque & RPM',
     title: 'Torque, RPM & Shaft Power',
-    sub: 'Teen mein se koi 2 values daalo. Torque, RPM aur power, teeno ek dusre se nikal sakte hain.',
+    sub: 'Enter any 2 of the 3 values. Torque, RPM and power can all be found from each other.',
     fields: [
       { k:'T', label:'Torque (T)', unit:'N·m', ph:'eg. 50' },
       { k:'N', label:'Speed (N)', unit:'RPM', ph:'eg. 1450' },
@@ -664,7 +664,7 @@ const MECH = [
       if (have(T0) && have(N0)) Pk = T0 * N0 / 9549.3;
       else if (have(T0) && have(P0)) N = P0 * 9549.3 / T0;
       else if (have(N0) && have(P0)) T = P0 * 9549.3 / N0;
-      else throw new Error('Kam se kam 2 values daalo.');
+      else throw new Error('Enter at least 2 values.');
       return [
         { label:'Torque', value:fmt(T), unit:'N·m', tag: have(T0) ? 'diya' : 'nikla' },
         { label:'Speed', value:fmt(N, 1), unit:'RPM', tag: have(N0) ? 'diya' : 'nikla' },
@@ -677,7 +677,7 @@ const MECH = [
   {
     short: 'Stress & E',
     title: "Stress, Strain & Young's Modulus",
-    sub: "Force aur area se stress, length aur change se strain. Dono ho to E (Young's modulus) nikalta hai.",
+    sub: "Stress from force and area, strain from length and change. If both are given, E (Young's modulus) is found.",
     fields: [
       { k:'F', label:'Force (F)', unit:'N', ph:'eg. 10000' },
       { k:'A', label:'Area (A)', unit:'mm²', ph:'eg. 100' },
@@ -696,9 +696,9 @@ const MECH = [
         rows.push({ label:'Strain (ε = ΔL / L)', value:fmt(eps, 6), unit:'', tag:'nikla' });
         rows.push({ label:'Strain', value:fmt(eps * 100, 4), unit:'%', tag:'nikla' });
       }
-      if (sigma === undefined && eps === undefined) throw new Error('Force + Area, ya Length + Change daalo.');
+      if (sigma === undefined && eps === undefined) throw new Error('Enter Force + Area, or Length + Change.');
       if (sigma !== undefined && eps !== undefined){
-        if (eps === 0) throw new Error('Change in length 0 hai, E nikal nahi sakta.');
+        if (eps === 0) throw new Error('Change in length is 0, so E cannot be found.');
         E = sigma / eps;
         rows.push({ label:"Young's modulus (E = σ / ε)", value:fmt(E / 1000, 2), unit:'GPa', tag:'nikla' });
       }
@@ -709,7 +709,7 @@ const MECH = [
   {
     short: 'KE & PE',
     title: 'Kinetic & Potential Energy',
-    sub: 'KE = ½ m v², PE = m g h. Velocity ya height me se kam se kam ek daalo.',
+    sub: 'KE = ½ m v², PE = m g h. Enter at least one of velocity or height.',
     fields: [
       { k:'m', label:'Mass (m)', unit:'kg', ph:'eg. 5' },
       { k:'v', label:'Velocity (v) – optional', unit:'m/s', ph:'eg. 10' },
@@ -719,7 +719,7 @@ const MECH = [
     calc: (v) => {
       const m = must('Mass', v.m);
       const g = isNaN(v.g) ? 9.81 : must('Gravity', v.g);
-      if (isNaN(v.v) && isNaN(v.h)) throw new Error('Velocity ya height me se kam se kam ek daalo.');
+      if (isNaN(v.v) && isNaN(v.h)) throw new Error('Enter at least one of velocity or height.');
       const rows = [];
       if (!isNaN(v.v)){
         const vel = must('Velocity', v.v);
@@ -739,7 +739,7 @@ const MECH = [
   {
     short: 'Reynolds',
     title: 'Pipe Flow & Reynolds Number',
-    sub: 'Viscosity ka default pani (20°C) ke liye hai. Velocity ya flow rate me se ek daalo.',
+    sub: 'The default viscosity is for water (20°C). Enter velocity or flow rate.',
     fields: [
       { k:'Q', label:'Flow rate (Q) – optional', unit:'m³/s', ph:'eg. 0.005' },
       { k:'V', label:'Velocity (v) – optional', unit:'m/s', ph:'eg. 1.5' },
@@ -757,10 +757,10 @@ const MECH = [
         Q = must('Flow rate', v.Q);
         vel = Q / (Math.PI * D * D / 4);
       } else {
-        throw new Error('Velocity ya flow rate me se ek daalo.');
+        throw new Error('Enter velocity or flow rate.');
       }
       const Re = vel * D / nu;
-      const regime = Re < 2300 ? 'Laminar (shaant flow)' : Re < 4000 ? 'Transitional (beech ka)' : 'Turbulent (halchal wala)';
+      const regime = Re < 2300 ? 'Laminar (shaant flow)' : Re < 4000 ? 'Transitional (in between)' : 'Turbulent (halchal wala)';
       return [
         { label:'Velocity', value:fmt(vel), unit:'m/s', tag:'nikla' },
         { label:'Flow rate', value:fmt(Q), unit:'m³/s', tag:'nikla' },
@@ -773,7 +773,7 @@ const MECH = [
   {
     short: 'Gear Ratio',
     title: 'Gear Ratio & Output Speed',
-    sub: 'Driver aur driven gear ke teeth daalo. Input speed ya torque daaloge to output bhi nikal jaayega.',
+    sub: 'Enter the driver and driven gear teeth. If you enter input speed or torque, the output is also found.',
     fields: [
       { k:'N1', label:'Driver gear teeth (N1)', unit:'teeth', ph:'eg. 20' },
       { k:'N2', label:'Driven gear teeth (N2)', unit:'teeth', ph:'eg. 60' },
@@ -784,7 +784,7 @@ const MECH = [
     calc: (v) => {
       const z1 = must('Driver teeth', v.N1);
       const z2 = must('Driven teeth', v.N2);
-      if (!Number.isInteger(z1) || !Number.isInteger(z2)) throw new Error('Teeth whole number hone chahiye.');
+      if (!Number.isInteger(z1) || !Number.isInteger(z2)) throw new Error('Teeth must be whole numbers.');
       const i = z2 / z1;
       const rows = [
         { label:'Gear ratio', value:'1 : ' + fmt(i), unit:'', tag:'nikla' },
@@ -795,7 +795,7 @@ const MECH = [
       }
       if (!isNaN(v.Tin)){
         const eff = (isNaN(v.Eff) ? 100 : must('Efficiency', v.Eff)) / 100;
-        if (eff > 1) throw new Error('Efficiency 100% se zyada nahi ho sakti.');
+        if (eff > 1) throw new Error('Efficiency cannot be more than 100%.');
         rows.push({ label:'Output torque', value:fmt(must('Input torque', v.Tin) * i * eff, 2), unit:'N·m', tag:'nikla' });
       }
       return rows;
@@ -969,7 +969,7 @@ function fmtNum(x){
 function dispShow(){
   if (err){
     dispEl.textContent = 'Error';
-    exprEl.textContent = 'Zero se divide nahi hota';
+    exprEl.textContent = 'Cannot divide by zero';
     return;
   }
   dispEl.textContent = cur;
@@ -1070,15 +1070,15 @@ const FORMULAS = [
       { name:'Single-phase apparent power', f:'S = V × I', note:'VA (volt-ampere). 1 kVA = 1000 VA' },
       { name:'Real power (1-ph)', f:'P = V × I × cos φ', note:'cos φ = power factor' },
       { name:'Reactive power (1-ph)', f:'Q = V × I × sin φ', note:'VAR' },
-      { name:'Three-phase power', f:'S = √3 × VL × IL', note:'P = √3 × VL × IL × cos φ.  VL, IL = line voltage aur current' },
+      { name:'Three-phase power', f:'S = √3 × VL × IL', note:'P = √3 × VL × IL × cos φ.  VL, IL = line voltage and current' },
       { name:'Voltage drop (1-phase)', f:'Vd = 2 × L × I × ρ ÷ A', note:'L = one-way length (m), A = area (mm²). ρ copper = 0.0175, aluminium = 0.0282 Ω·mm²/m' },
       { name:'Voltage drop (3-phase)', f:'Vd = √3 × L × I × ρ ÷ A', note:'Same units as above' },
       { name:'Energy', f:'E (kWh) = P (kW) × t (h)', note:'1 kWh = 3.6 × 10⁶ J' },
-      { name:'Electricity bill', f:'Cost = kWh × rate (₹ per unit)', note:'Monthly = roz ke units × din' },
+      { name:'Electricity bill', f:'Cost = kWh × rate (₹ per unit)', note:'Monthly = daily units × days' },
       { name:'Transformer ratio', f:'V1 ÷ V2 = N1 ÷ N2 = I2 ÷ I1', note:'Step-down: V2 < V1' },
       { name:'Transformer rating', f:'kVA = V × I ÷ 1000', note:'Primary current I1 = kVA × 1000 ÷ V1' },
       { name:'Motor FLC (3-phase)', f:'I = P ÷ (√3 × V × pf × η)', note:'P in watts, η = efficiency (0.9 = 90%)' },
-      { name:'Motor FLC (1-phase)', f:'I = P ÷ (V × pf × η)', note:'Nameplate value hi final maano' },
+      { name:'Motor FLC (1-phase)', f:'I = P ÷ (V × pf × η)', note:'Treat the nameplate value as final' },
       { name:'Capacitor bank', f:'Qc = P × (tan φ1 − tan φ2)', note:'φ1 = existing, φ2 = target. Result kVAR' }
     ]
   },
@@ -1088,11 +1088,11 @@ const FORMULAS = [
       { name:'Force (Newton law)', f:'F = m × a', note:'N = kg × m/s²' },
       { name:'Work', f:'W = F × d', note:'Joule (J) = N × m' },
       { name:'Power', f:'P = W ÷ t', note:'Watt. 1 HP = 745.7 W' },
-      { name:'Power from torque', f:'P (kW) = T × N ÷ 9549.3', note:'T = N·m, N = RPM. Ya P = 2πNT ÷ 60 (W)' },
+      { name:'Power from torque', f:'P (kW) = T × N ÷ 9549.3', note:'T = N·m, N = RPM. Or P = 2πNT ÷ 60 (W)' },
       { name:'Torque from power', f:'T = P × 9549.3 ÷ N', note:'P in kW' },
       { name:'Stress', f:'σ = F ÷ A', note:'MPa = N/mm²' },
-      { name:'Strain', f:'ε = ΔL ÷ L', note:'Bina unit (ya %)' },
-      { name:"Young's modulus", f:'E = σ ÷ ε', note:'Hooke ka law. Steel ≈ 200 GPa' },
+      { name:'Strain', f:'ε = ΔL ÷ L', note:'No unit (or %)' },
+      { name:"Young's modulus", f:'E = σ ÷ ε', note:"Hooke's law. Steel ≈ 200 GPa" },
       { name:'Kinetic energy', f:'KE = ½ × m × v²', note:'Joule' },
       { name:'Potential energy', f:'PE = m × g × h', note:'g = 9.81 m/s²' },
       { name:'Flow velocity', f:'v = Q ÷ A,  A = π × D² ÷ 4', note:'Q = m³/s, D = pipe diameter (m)' },
@@ -1105,9 +1105,9 @@ const FORMULAS = [
   {
     group: 'Basic',
     items: [
-      { name:'Percent', f:'x% = x ÷ 100', note:'% button ye karta hai' },
+      { name:'Percent', f:'x% = x ÷ 100', note:'The % button does this' },
       { name:'Sign change', f:'± ', note:'Positive aur negative ke beech switch' },
-      { name:'Order of operations', f:'( ) → × ÷ → + −', note:'Basic calculator sequence me chalta hai: jo pehle daaloge wo pehle hoga' }
+      { name:'Order of operations', f:'( ) → × ÷ → + −', note:'Works like a basic calculator: what you enter first is calculated first' }
     ]
   }
 ];
@@ -1170,7 +1170,7 @@ function evalTokens(src){
   let open = 0;
   toks.forEach(t => { if (t.t === 'lp') open++; else if (t.t === 'rp') open--; });
   while (open-- > 0) toks.push({ t:'rp' });
-  if (!toks.length) throw new Error('Kuch likho.');
+  if (!toks.length) throw new Error('Type something first.');
   let p = 0;
   const peek = () => toks[p];
   const isOp = (t, v) => !!t && t.t === 'op' && t.v === v;
@@ -1212,7 +1212,7 @@ function evalTokens(src){
       else if (s === '%') v = v / 100;
       else if (s === '⁻¹') v = 1 / v;
       else if (s === '!'){
-        if (v < 0 || v > 170 || Math.floor(v) !== v) throw new Error('Factorial sirf 0 se 170 ke integer ka hota hai.');
+        if (v < 0 || v > 170 || Math.floor(v) !== v) throw new Error('Factorial works only for whole numbers from 0 to 170.');
         let f = 1;
         for (let i = 2; i <= v; i++) f *= i;
         v = f;
@@ -1232,7 +1232,7 @@ function evalTokens(src){
   const val = parseExpr();
   if (p < toks.length) throw new Error('Galat expression.');
   if (isNaN(val)) throw new Error('Math error');
-  if (!isFinite(val)) throw new Error('Zero se divide nahi hota');
+  if (!isFinite(val)) throw new Error('Cannot divide by zero');
   return val;
 }
 

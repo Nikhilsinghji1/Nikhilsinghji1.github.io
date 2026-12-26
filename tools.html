@@ -74,7 +74,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
   <!-- If no tool is chosen, show the choices -->
   <div id="pick" hidden>
     <h1>Tools</h1>
-    <p class="lead">Kya convert karna hai? Chuno.</p>
+    <p class="lead">What do you want to convert? Choose.</p>
     <div class="pick">
       <a href="tools.html?tool=pdf">Image → PDF</a>
       <a href="tools.html?tool=jpg">Image → JPG</a>
@@ -95,7 +95,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
       <!-- Upload area -->
       <label id="drop" class="drop" tabindex="0">
         <input type="file" id="fileIn" hidden>
-        <span id="dropTxt">Files yahan drop karo, ya <u>click karke chuno</u></span>
+        <span id="dropTxt">Drop files here, or <u>click to choose</u></span>
       </label>
 
       <!-- Max size, 1 KB to 100 MB -->
@@ -113,16 +113,16 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
       <div class="opt" data-for="pdf">
         <div class="grid2">
           <label>Page size
-            <select id="pgSize"><option value="A4">A4</option><option value="Letter">Letter</option><option value="fit">Fit (image ka size)</option></select>
+            <select id="pgSize"><option value="A4">A4</option><option value="Letter">Letter</option><option value="fit">Fit (image size)</option></select>
           </label>
           <label>Orientation
             <select id="pgOri"><option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
           </label>
         </div>
-        <p class="hint">Upar wali list me ↑ ↓ se page ka order badlo.</p>
+        <p class="hint">Use ↑ ↓ in the list above to change the page order.</p>
       </div>
       <div class="opt" data-for="pdf">
-        <div class="lbl">PDF ka size kitna chahiye?</div>
+        <div class="lbl">How big should the PDF be?</div>
         <div class="chips" id="pdfChips">
           <button type="button" class="chip" data-pkb="0">Normal</button>
           <button type="button" class="chip" data-pkb="500">500 KB</button>
@@ -145,10 +145,10 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
       </div>
 
       <div class="opt" data-for="jpg">
-        <label>Transparent area ka rang
+        <label>Transparent area colour
           <input type="color" id="fill" value="#ffffff">
         </label>
-        <p class="hint">JPG me transparency nahi hoti, isliye ye rang bharega.</p>
+        <p class="hint">JPG has no transparency, so this colour will fill the background.</p>
       </div>
 
       <div class="opt" data-for="jpg png webp">
@@ -161,7 +161,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
 
       <!-- Size buttons: no typing needed -->
       <div class="opt" data-for="jpg png webp compress">
-        <div class="lbl">Size kitna chahiye?</div>
+        <div class="lbl">How big should it be?</div>
         <div class="chips" id="kbChips">
           <button type="button" class="chip" data-kb="0">Normal</button>
           <button type="button" class="chip" data-kb="20">20 KB</button>
@@ -182,7 +182,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
             <select id="pFmt"><option value="png">PNG</option><option value="jpg">JPG</option></select>
           </label>
           <label>Sharpness
-            <select id="pScale"><option value="1">Normal</option><option value="1.5">Better</option><option value="2" selected>High</option><option value="3">Best (bada file)</option></select>
+            <select id="pScale"><option value="1">Normal</option><option value="1.5">Better</option><option value="2" selected>High</option><option value="3">Best (large filee)</option></select>
           </label>
         </div>
         <div id="pqBox">
@@ -197,7 +197,7 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
       </div>
 
       <div class="opt" data-for="qr">
-        <label>Link ya text
+        <label>Link or text
           <textarea id="qrText" rows="3" placeholder="https://nikhilsinghji1.github.io" style="width:100%;margin-top:.3rem;padding:.55rem .6rem;background:#0e1420;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit"></textarea>
         </label>
         <div class="grid2">
@@ -208,24 +208,24 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
             <select id="qrSize"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option></select>
           </label>
         </div>
-        <p class="hint">Print ke liye SVG lo. Mobile par scan ke liye PNG kaafi hai.</p>
+        <p class="hint">For print, use SVG. For scanning on a phone, PNG is enough.</p>
       </div>
 
-      <label class="fnamebox">File name (download ka naam)
-        <input type="text" id="fname" maxlength="60" placeholder="file ka naam likho">
+      <label class="fnamebox">File name (download name)
+        <input type="text" id="fname" maxlength="60" placeholder="type a file name">
       </label>
-      <p class="hint">Yahan jo naam likhoge, download isi naam se hoga.</p>
+      <p class="hint">The name you type here will be used for the download.</p>
 
-      <button id="go" class="primary" type="button">Convert karo</button>
+      <button id="go" class="primary" type="button">Convert</button>
       <progress id="prog" value="0" max="100" hidden></progress>
-      <div id="status" class="status" role="status" aria-live="polite">Pehle file upload karo.</div>
+      <div id="status" class="status" role="status" aria-live="polite">Upload a file first.</div>
 
-      <div class="row"><button id="zip" class="ghost" type="button" hidden>Sab ko ZIP me download karo</button></div>
+      <div class="row"><button id="zip" class="ghost" type="button" hidden>Download all as ZIP</button></div>
       <ul id="out" class="files"></ul>
       <div id="pages" class="pages"></div>
     </div>
 
-    <p class="others">Aur tools:
+    <p class="others">More tools:
       <a href="tools.html?tool=pdf">Image → PDF</a>
       <a href="tools.html?tool=jpg">JPG</a>
       <a href="tools.html?tool=png">PNG</a>
@@ -242,13 +242,13 @@ progress{width:100%;height:10px;margin:.6rem 0;accent-color:var(--acc)}
    CONFIG: each tool. Add or change tools here.
    ===================================================================== */
 const TOOLS = {
-  pdf:    { title: 'Image → PDF',  desc: 'Ek ya zyada images chuno, order set karo, phir ek PDF download karo.', accept: 'image/*', multi: true },
-  jpg:    { title: 'Image → JPG',  desc: 'Image ko JPG me badlo.', accept: 'image/*', multi: true, fmt: 'jpg' },
-  png:    { title: 'Image → PNG',  desc: 'Image ko PNG me badlo. PNG me quality nahi badalti, isliye size Target KB se set karo.', accept: 'image/*', multi: true, fmt: 'png' },
-  webp:   { title: 'Image → WEBP', desc: 'Image ko WEBP me badlo. Chhoti file size ke liye achha.', accept: 'image/*', multi: true, fmt: 'webp' },
-  pdf2img:{ title: 'PDF → Image', desc: 'PDF ke har page ko PNG ya JPG image me badlo.', accept: 'application/pdf', multi: false },
-  compress:{ title: 'Image Compress (KB)', desc: 'Image upload karo, neeche se size button dabao. File usi size ke andar ban jaayegi.', accept: 'image/*', multi: true, fmt: 'jpg', needSize: true },
-  qr:     { title: 'Text / Link → QR', desc: 'Link ya text daalo, QR code banao aur download karo. Ye QR kabhi expire nahi hota, jab tak link chal raha hai.', noFile: true }
+  pdf:    { title: 'Image → PDF',  desc: 'Choose one or more images, set the order, then download a PDF.', accept: 'image/*', multi: true },
+  jpg:    { title: 'Image → JPG',  desc: 'Convert the image to JPG.', accept: 'image/*', multi: true, fmt: 'jpg' },
+  png:    { title: 'Image → PNG',  desc: 'Convert the image to PNG. PNG quality cannot be changed, so set the size with Target KB.', accept: 'image/*', multi: true, fmt: 'png' },
+  webp:   { title: 'Image → WEBP', desc: 'Convert the image to WEBP. Good for small file sizes.', accept: 'image/*', multi: true, fmt: 'webp' },
+  pdf2img:{ title: 'PDF → Image', desc: 'Convert each PDF page to a PNG or JPG image.', accept: 'application/pdf', multi: false },
+  compress:{ title: 'Image Compress (KB)', desc: 'Upload an image, then tap a size button below. The file will be made within that size.', accept: 'image/*', multi: true, fmt: 'jpg', needSize: true },
+  qr:     { title: 'Text / Link → QR', desc: 'Enter a link or text, make a QR code and download it. This QR never expires as long as the link works.', noFile: true }
 };
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 // Default download name for each tool (user can change it in the File name box)
@@ -314,7 +314,7 @@ function loadLib(key) {
     const s = document.createElement('script');
     s.src = LIBS[key];
     s.onload = resolve;
-    s.onerror = () => { delete libLoads[key]; reject(new Error('Library load nahi hui. Internet check karke dobara try karo.')); };
+    s.onerror = () => { delete libLoads[key]; reject(new Error('The library did not load. Check your internet connection and try again.')); };
     document.head.appendChild(s);
   });
   return libLoads[key];
@@ -324,7 +324,7 @@ function loadImg(file) {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => resolve({ img, url });
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(file.name + ' corrupt hai ya ye format browser me support nahi hota (jaise HEIC).')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(file.name + ' is corrupt, or this format is not supported by the browser (such as HEIC).')); };
     img.src = url;
   });
 }
@@ -340,8 +340,8 @@ function drawTo(img, w, h, fill) {
 function encode(canvas, mime, q) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(b => {
-      if (!b) reject(new Error('Image encode nahi ho paayi.'));
-      else if (b.type !== mime) reject(new Error('Browser ye format support nahi karta: ' + mime));
+      if (!b) reject(new Error('The image could not be encoded.'));
+      else if (b.type !== mime) reject(new Error('The browser does not support this format: ' + mime));
       else resolve(b);
     }, mime, q);
   });
@@ -405,11 +405,11 @@ function setup() {
   $('fileIn').accept = t.accept;
   $('fileIn').multiple = !!t.multi;
   $('dropTxt').innerHTML = t.multi
-    ? 'Files yahan drop karo, ya <u>click karke chuno</u>'
-    : 'PDF yahan drop karo, ya <u>click karke chuno</u>';
+    ? 'Drop files here, or <u>click to choose</u>'
+    : 'Drop a PDF here, or <u>click to choose</u>';
   // Show only the options this tool needs
   document.querySelectorAll('.opt').forEach(o => { o.hidden = !o.dataset.for.split(' ').includes(tool); });
-  $('go').textContent = tool === 'pdf' ? 'PDF banao' : tool === 'pdf2img' ? 'Pages banao' : 'Convert karo';
+  $('go').textContent = tool === 'pdf' ? 'PDF banao' : tool === 'pdf2img' ? 'Pages banao' : 'Convert';
   // QR needs no file: hide upload area and size limit
   const noFile = !!t.noFile;
   $('drop').hidden = noFile;
@@ -417,7 +417,7 @@ function setup() {
   document.querySelector('.size').hidden = noFile;
   $('go').textContent = noFile ? 'QR banao' : $('go').textContent;
   // Show a status that matches this tool (not the upload message)
-  status(noFile ? 'Link ya text likho, phir QR banao.' : tool === 'pdf2img' ? 'PDF upload karo, phir pages banao.' : 'Files upload karo, phir convert karo.', 'ok');
+  status(noFile ? 'Type a link or text, then make the QR.' : tool === 'pdf2img' ? 'Upload a PDF, then make the pages.' : 'Upload files, then convert.', 'ok');
   // Size buttons: compress needs a choice, convert tools default to Normal
   document.querySelector('#kbChips [data-kb="0"]').hidden = !!t.needSize;
   setKb(t.needSize ? '' : '0');
@@ -432,9 +432,9 @@ function setKb(v) {
   $('tgtKB').value = v;
   document.querySelectorAll('#kbChips .chip').forEach(c => c.classList.toggle('on', c.dataset.kb === String(v)));
   let hint;
-  if (v === '' || v === '0') hint = 'Normal: quality 80% par file banegi, size jo bhi ho.';
-  else hint = 'File ' + labelKb(+v) + ' ke andar banegi. Jitna chhota size, utni kam quality.';
-  if (tool === 'png') hint += ' PNG ko quality se chhota nahi kar sakte, size ke liye JPG ya WEBP better hai.';
+  if (v === '' || v === '0') hint = 'Normal: quality 80%, size can be anything.';
+  else hint = 'File ' + labelKb(+v) + ' inside that size. The smaller the size, the lower the quality.';
+  if (tool === 'png') hint += ' PNG cannot be reduced by quality; for size, JPG or WEBP is better.';
   $('kbHint').textContent = hint;
 }
 document.querySelectorAll('#kbChips .chip').forEach(c => c.onclick = () => setKb(c.dataset.kb));
@@ -452,7 +452,7 @@ function maxBytes() {
 function updateSizeWarn() {
   const b = maxBytes(), w = $('sizeWarn');
   w.hidden = tool === 'qr' || b <= LARGE_WARN;
-  w.textContent = 'Limit ' + fmt(b) + ' hai. 25 MB se badi files phone ki memory slow ya crash kar sakti hain.';
+  w.textContent = 'Limit ' + fmt(b) + '. Files over 25 MB can slow down or crash a phone\'s memory.';
 }
 function onSizeChange() {
   const b = maxBytes();
@@ -479,9 +479,9 @@ function addFiles(list) {
   renderFiles();
   let msg = files.length + ' file(s) ready.';
   let type = 'ok';
-  if (big) { msg += ' Badi file hai, processing slow ho sakti hai.'; type = 'warn'; }
-  if (rejected.length) { msg += ' Limit se bahar / khaali, skip: ' + rejected.join(', ') + '.'; type = 'warn'; }
-  if (wrong.length) { msg += ' Ye is tool me nahi chalegi: ' + wrong.join(', ') + '.'; type = 'warn'; }
+  if (big) { msg += ' This file is large, so processing may be slow.'; type = 'warn'; }
+  if (rejected.length) { msg += ' Outside the limit / empty, skipped: ' + rejected.join(', ') + '.'; type = 'warn'; }
+  if (wrong.length) { msg += ' Not supported by this tool: ' + wrong.join(', ') + '.'; type = 'warn'; }
   status(msg, type);
 }
 function renderFiles() {
@@ -501,7 +501,7 @@ function renderFiles() {
       li.append(up, dn);
     }
     const rm = el('button', 'mini ghost', 'Hatao'); rm.type = 'button';
-    rm.onclick = () => { files.splice(i, 1); renderFiles(); status(files.length ? files.length + ' file(s) ready.' : 'Pehle file upload karo.', 'ok'); };
+    rm.onclick = () => { files.splice(i, 1); renderFiles(); status(files.length ? files.length + ' file(s) ready.' : 'Upload a file first.', 'ok'); };
     li.appendChild(rm);
     ul.appendChild(li);
   });
@@ -525,7 +525,7 @@ async function runImages() {
   let miss = 0;
   try {
     for (let k = 0; k < files.length; k++) {
-      status('Convert ho raha hai ' + (k + 1) + '/' + files.length + ': ' + files[k].name, 'busy');
+      status('Converting ' + (k + 1) + '/' + files.length + ': ' + files[k].name, 'busy');
       const { img, url } = await loadImg(files[k]);
       try {
         const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -535,7 +535,7 @@ async function runImages() {
         if (targetBytes) {
           const r = await fitTarget(img, W, H, fill, mime, targetBytes);
           blob = r.blob;
-          note = r.ok ? '✓ ' + labelKb(kb) + ' ke andar' : '⚠ ' + labelKb(kb) + ' tak nahi pahuncha';
+          note = r.ok ? '✓ ' + labelKb(kb) + ' within ' + labelKb(kb) : '⚠ could not reach ' + labelKb(kb);
           if (!r.ok) miss++;
         } else {
           blob = await encode(drawTo(img, W, H, fill), mime, q);
@@ -546,11 +546,11 @@ async function runImages() {
     }
     showResults();
     if (miss) {
-      let msg = results.length + ' file(s) ready. ' + miss + ' file(s) ' + labelKb(kb) + ' tak nahi pahunch paayi.';
-      msg += fmtKey === 'png' ? ' PNG ko quality se chhota nahi kar sakte. JPG ya WEBP try karo.' : ' Chhota size chuno, ya Width kam karo.';
+      let msg = results.length + ' file(s) ready. ' + miss + ' file(s) ' + labelKb(kb) + ' could not reach that size.';
+      msg += fmtKey === 'png' ? ' PNG cannot be reduced by quality. Try JPG or WEBP.' : ' Choose a smaller size, or reduce the width.';
       status(msg, 'warn');
     } else {
-      status(results.length + ' file(s) ready.' + (targetBytes ? ' Sab ' + labelKb(kb) + ' ke andar.' : ''), 'ok');
+      status(results.length + ' file(s) ready.' + (targetBytes ? ' All files are within ' + labelKb(kb) + '.' : ''), 'ok');
     }
   } catch (e) {
     status(e.message, 'err');
@@ -583,12 +583,12 @@ async function runPdf() {
   const perImage = pdfKB > 0 ? Math.max(20 * 1024, Math.round(pdfKB * 1024 / files.length)) : 0;
   const prog = $('prog'); prog.hidden = false; prog.value = 0;
   try {
-    status('PDF library load ho rahi hai...', 'busy');
+    status('Loading PDF library...', 'busy');
     await loadLib('jspdf');
     const { jsPDF } = window.jspdf;
     let doc = null;
     for (let k = 0; k < files.length; k++) {
-      status('PDF me add ho raha hai ' + (k + 1) + '/' + files.length, 'busy');
+      status('Adding to PDF: ' + (k + 1) + '/' + files.length, 'busy');
       const { img, url } = await loadImg(files[k]);
       try {
         const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -622,10 +622,10 @@ async function runPdf() {
     const pdfBlob = doc.output('blob');
     saveBlob(pdfBlob, safeBase() + '.pdf');
     let msg = 'PDF ready: ' + files.length + ' page(s), size ' + fmt(pdfBlob.size) + '.';
-    if (pdfKB > 0) msg += pdfBlob.size <= pdfKB * 1024 ? ' ✓ ' + labelKb(pdfKB) + ' ke andar.' : ' ⚠ ' + labelKb(pdfKB) + ' se bada hai, chhota size chuno.';
+    if (pdfKB > 0) msg += pdfBlob.size <= pdfKB * 1024 ? ' ✓ within ' + labelKb(pdfKB) + '.' : ' ⚠ larger than ' + labelKb(pdfKB) + '. Choose a smaller size.';
     status(msg, pdfKB > 0 && pdfBlob.size > pdfKB * 1024 ? 'warn' : 'ok');
   } catch (e) {
-    status('PDF nahi bana: ' + e.message, 'err');
+    status('PDF was not made: ' + e.message, 'err');
   } finally { prog.hidden = true; }
 }
 
@@ -643,14 +643,14 @@ async function runPdf2img() {
   $('zip').hidden = true;
   prog.hidden = false; prog.value = 0;
   try {
-    status('PDF reader load ho raha hai...', 'busy');
+    status('Loading PDF reader...', 'busy');
     await loadLib('pdfjs');
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.worker;
     const data = new Uint8Array(await files[0].arrayBuffer());
     const pdf = await window.pdfjsLib.getDocument({ data }).promise;
     const total = pdf.numPages, n = Math.min(total, PDF_PAGE_LIMIT);
     for (let p = 1; p <= n; p++) {
-      status('Page ' + p + '/' + n + ' ban raha hai...', 'busy');
+      status('Making page ' + p + '/' + n + '...', 'busy');
       const page = await pdf.getPage(p);
       const vp = page.getViewport({ scale });
       const c = document.createElement('canvas');
@@ -674,11 +674,11 @@ async function runPdf2img() {
       box.appendChild(fig);
     });
     $('zip').hidden = pages.length < 2;
-    if (total > PDF_PAGE_LIMIT) status(PDF_PAGE_LIMIT + ' pages bane. PDF me ' + total + ' pages hain, pehle ' + PDF_PAGE_LIMIT + ' hi banaye gaye.', 'warn');
+    if (total > PDF_PAGE_LIMIT) status(PDF_PAGE_LIMIT + ' pages made. The PDF has ' + total + ' pages, so only the first ' + PDF_PAGE_LIMIT + ' were made.', 'warn');
     else status(total + ' page(s) ready.', 'ok');
   } catch (e) {
-    if (e && e.name === 'PasswordException') status('Ye PDF password se locked hai. Unlock karke dobara upload karo.', 'err');
-    else status('PDF corrupt ya unsupported hai: ' + (e.message || e), 'err');
+    if (e && e.name === 'PasswordException') status('This PDF is password-protected. Unlock it and upload again.', 'err');
+    else status('PDF is corrupt or unsupported: ' + (e.message || e), 'err');
   } finally { prog.hidden = true; }
 }
 
@@ -687,11 +687,11 @@ async function runPdf2img() {
    ===================================================================== */
 async function runQr() {
   const text = $('qrText').value.trim();
-  if (!text) { status('Link ya text likho.', 'err'); return; }
+  if (!text) { status('Type a link or text.', 'err'); return; }
   const fmtKey = $('qrFmt').value;
   const size = +$('qrSize').value;
   try {
-    status('QR library load ho rahi hai...', 'busy');
+    status('Loading QR library...', 'busy');
     await loadLib('qr');
     const qr = qrcode(0, 'M');          // auto size, medium error correction
     qr.addData(text);
@@ -712,7 +712,7 @@ async function runQr() {
       const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(gif, 0, 0);
-      blob = await new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('PNG ban nahi paayi.')), 'image/png'));
+      blob = await new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('The PNG could not be made.')), 'image/png'));
     }
     pages = [{ blob, ext: fmtKey, url: track(blob) }];
     const box = $('pages');
@@ -726,11 +726,11 @@ async function runQr() {
     box.appendChild(fig);
     $('out').innerHTML = '';
     $('zip').hidden = true;
-    status('QR ready. Ye link ya text jab tak chalta hai, QR bhi chalega.', 'ok');
+    status('QR ready. It works as long as the link or text works.', 'ok');
   } catch (e) {
     status(e.message && e.message.indexOf('code length') !== -1
-      ? 'Text bahut lamba hai. QR me zyada se zyada lagbhag 2,000 characters aate hain.'
-      : 'QR nahi bana: ' + (e.message || e), 'err');
+      ? 'The text is too long. A QR holds about 2,000 characters at most.'
+      : 'QR was not made: ' + (e.message || e), 'err');
   }
 }
 
@@ -751,8 +751,8 @@ bindChips('pdfChips', 'pkb', 'pdfKB', updatePdfHint);
 function updatePdfHint() {
   const kb = parseFloat($('pdfKB').value) || 0;
   $('pdfHint').textContent = kb > 0
-    ? 'PDF ' + labelKb(kb) + ' ke andar banane ki koshish hogi. Har image apne aap chhoti hogi.'
-    : 'Normal: image ki quality achhi rakhi jaayegi, PDF ka size jo bhi ho.';
+    ? 'The PDF will try to fit within ' + labelKb(kb) + '. Each image will be made smaller automatically.'
+    : 'Normal: image quality is kept good; the PDF size can be anything.';
 }
 function blobToDataURL(b) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
@@ -784,10 +784,10 @@ if (!TOOLS[tool]) {
 
   $('go').onclick = async () => {
     if (tool === 'qr') { $('go').disabled = true; try { await runQr(); } finally { $('go').disabled = false; } return; }
-    if (!files.length) { status('Pehle file upload karo.', 'err'); return; }
-    if (TOOLS[tool].needSize && !(parseFloat($('tgtKB').value) > 0)) { status('Pehle upar se size chuno (jaise 50 KB).', 'err'); return; }
-    if (files.length > 0 && !isRightKind(files[0])) { status('Ye file is tool ke liye sahi nahi hai.', 'err'); return; }
-    if (files.length > 0 && files.some(f => f.size > maxBytes())) { status('Kuch file limit se badi hai. Limit badhao ya file hatao.', 'err'); return; }
+    if (!files.length) { status('Upload a file first.', 'err'); return; }
+    if (TOOLS[tool].needSize && !(parseFloat($('tgtKB').value) > 0)) { status('First choose a size above (for example 50 KB).', 'err'); return; }
+    if (files.length > 0 && !isRightKind(files[0])) { status('This file is not suitable for this tool.', 'err'); return; }
+    if (files.length > 0 && files.some(f => f.size > maxBytes())) { status('Some files are over the limit. Raise the limit or remove the files.', 'err'); return; }
     revokeAll();
     $('go').disabled = true;
     try {
@@ -802,7 +802,7 @@ if (!TOOLS[tool]) {
       const list = tool === 'pdf2img' ? pages : results;
       await zipItems(list.map((r, i) => ({ name: fileName(r.ext, i, list.length), blob: r.blob })), safeBase() + '.zip');
       status('ZIP download ho gaya.', 'ok');
-    } catch (e) { status('ZIP nahi bana: ' + e.message, 'err'); }
+    } catch (e) { status('ZIP was not made: ' + e.message, 'err'); }
   };
 }
 if (!TOOLS[tool]) { /* no tool chosen: pick list is already visible */ }
