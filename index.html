@@ -180,6 +180,26 @@ body{top:0!important}
 .install-bar span{flex:1}
 .install-bar .btn.small{padding:.45rem .9rem}
 .install-x{border:0;background:none;font-size:1rem;cursor:pointer;color:var(--muted);padding:.2rem .4rem}
+
+/* ============ HERO: background photo, name top-left, buttons on the left ============ */
+.hero{position:relative;min-height:90vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:2.2rem 1.4rem 2.6rem;background:#1e293b url('hero-bg.jpg') center/cover no-repeat;color:#fff;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,23,42,.82) 0%,rgba(15,23,42,.5) 50%,rgba(15,23,42,.15) 100%);z-index:0}
+.hero > *{position:relative;z-index:1}
+.hero .avatar{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.hero h1{font-size:clamp(1.9rem,6vw,3rem);font-weight:800;letter-spacing:.3px;margin-top:.8rem;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.hero .role{font-size:1.1rem;font-weight:600;color:#fde68a;margin-top:.2rem}
+.hero .intro{font-size:.98rem;color:rgba(255,255,255,.9);max-width:34ch;margin-top:.5rem}
+.hero .btns{display:flex;flex-direction:column;gap:.6rem;width:min(270px,78%);margin-top:1.6rem}
+.hero .btns .btn{display:block;text-align:left;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:.75rem 1.1rem;border-radius:12px;color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.hero .btns .btn:hover{background:rgba(255,255,255,.3)}
+.hero .btns .btn::after{content:none}
+.hero{min-height:auto;padding:1.4rem 1.1rem 1.6rem}
+.hero .avatar{width:56px;height:56px}
+.hero h1{font-size:clamp(1.5rem,5vw,2.1rem);margin-top:.5rem}
+.hero .role{font-size:.95rem}
+.hero .intro{font-size:.85rem;max-width:30ch;margin-top:.3rem}
+.hero .btns{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;width:min(300px,80%);margin-top:1rem}
+.hero .btns .btn{padding:.4rem .6rem;font-size:.8rem;border-radius:9px;text-align:center;box-shadow:none}
 </style>
 </head>
 <body>
