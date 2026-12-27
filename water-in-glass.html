@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Water in Glass</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(#dff3ff,#fdfcf5);color:#1e293b;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
+.bar{width:100%;max-width:420px;display:flex;align-items:center;gap:6px;padding:8px 10px}
+.btn{border:0;border-radius:12px;padding:8px 11px;font:inherit;font-weight:700;font-size:.9rem;background:#fff;color:#1e293b;box-shadow:0 3px 8px rgba(15,23,42,.12);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:active{transform:scale(.95)}
+.btn.primary{background:#2563eb;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.title{flex:1;text-align:center;font-weight:800;color:#0f172a}
+.ink{width:100%;max-width:420px;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;color:#334155}
+.ink-track{flex:1;height:12px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.ink-fill{height:100%;width:100%;background:linear-gradient(90deg,#60a5fa,#2563eb);transition:width .15s}
+.stage{position:relative;width:100%;max-width:420px;display:flex;justify-content:center;padding:6px 10px}
+canvas{display:block;margin:0 auto;width:min(100%,calc((100vh - 235px) * 360 / 560));height:auto;aspect-ratio:360/560;touch-action:none;background:#fff;border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.12)}
+.info{width:100%;max-width:420px;text-align:center;font-size:.9rem;font-weight:700;color:#334155;padding:2px 10px}
+.ctrl{width:100%;max-width:420px;display:flex;gap:8px;justify-content:center;padding:8px 10px 12px;flex-wrap:wrap}
+.ctrl .btn{padding:10px 14px;font-size:.95rem}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.card{background:#fff;border-radius:20px;padding:20px 16px;width:100%;max-width:340px;text-align:center;box-shadow:0 14px 40px rgba(15,23,42,.3)}
+.card h2{font-size:1.4rem;margin-bottom:6px}
+.card p{color:#475569;margin:6px 0 14px;font-size:.95rem}
+.stars{font-size:2rem;letter-spacing:4px;margin:4px 0 10px}
+.lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lvl{border:0;border-radius:16px;padding:12px 6px;background:#eef6ff;font:inherit;font-weight:800;color:#1e3a8a;cursor:pointer;box-shadow:0 4px 10px rgba(15,23,42,.1)}
+.lvl small{display:block;font-size:.8rem;color:#64748b;font-weight:700;margin-top:4px}
+.lvl:disabled{background:#f1f5f9;color:#94a3b8;cursor:default}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <a class="btn" href="../../index.html" id="homeBtn" title="Home">🏠 Home</a>
+  <div class="title" id="levelTitle">Level 1</div>
+  <button class="btn" id="exitBtn" title="Exit">✕ Exit</button>
+</div>
+<div class="ink"><span>Ink</span><div class="ink-track"><div class="ink-fill" id="inkFill"></div></div><span id="inkNum">500</span></div>
+
+<div class="stage"><canvas id="cv"></canvas></div>
+<div class="info" id="info">Draw a line so the water slides into the glass.</div>
+
+<div class="ctrl">
+  <button class="btn primary" id="pourBtn">▶ Pour</button>
+  <button class="btn" id="clearBtn">🧽 Clear lines</button>
+  <button class="btn" id="levelsBtn">🗺 Levels</button>
+  <button class="btn" id="restartBtn">↻ Restart</button>
+  <button class="btn" id="soundBtn">🔊 Sound</button>
+</div>
+
+<!-- Level selector -->
+<div class="overlay" id="levelsOv" hidden>
+  <div class="card">
+    <h2>Choose a level</h2>
+    <p>Finish a level to unlock the next one.</p>
+    <div class="lvls" id="lvlGrid"></div>
+    <div class="row"><button class="btn" id="closeLvls">Close</button></div>
+  </div>
+</div>
+
+<!-- Level clear / fail -->
+<div class="overlay" id="endOv" hidden>
+  <div class="card">
+    <h2 id="endTitle">Level clear!</h2>
+    <div class="stars" id="endStars"></div>
+    <p id="endText"></p>
+    <div class="row" id="endRow"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Levels ---------- */
+// glass: x centre, y top, w width, h height. obst: static lines [x1,y1,x2,y2].
+const LEVELS = [
+  { name:'Splash', ink:500, total:140, goal:50,  glass:{x:270,y:440,w:96,h:100}, obst:[] },
+  { name:'Wall',   ink:520, total:160, goal:60,  glass:{x:90,y:450,w:96,h:90},   obst:[[150,300,230,300]] },
+  { name:'Zig',    ink:560, total:180, goal:70,  glass:{x:270,y:460,w:100,h:80}, obst:[[40,250,240,250],[120,380,320,380]] },
+  { name:'Cup',    ink:520, total:200, goal:80,  glass:{x:180,y:470,w:110,h:70}, obst:[[20,330,130,330],[230,330,340,330],[180,190,180,240]] },
+  { name:'Maze',   ink:600, total:240, goal:95,  glass:{x:300,y:480,w:100,h:70}, obst:[[30,200,250,200],[110,330,340,330],[20,440,150,440]] }
+];
+
+/* ---------- Constants ---------- */
+const W = 360, H = 560;           // logical world size
+const PIPE = {x:180, y:14};       // water pipe
+const R = 3.2;                    // water particle radius
+const G = 720;                    // gravity px/s^2
+const LINE_HALF = 4;              // drawn line half thickness
+const STORE_KEY = 'glassInWater.v1';
+const SUBSTEPS = 6;               // more substeps = fast water cannot pass through walls
+const MAX_V = 900;                // speed cap in px/s
+
+/* ---------- Progress (localStorage only) ---------- */
+function loadProgress(){
+  try{
+    const p = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (p && Array.isArray(p.stars)) return p;
+  }catch(e){}
+  return { unlocked:1, stars:[0,0,0,0,0] };
+}
+function saveProgress(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }catch(e){} }
+let progress = loadProgress();
+
+/* ---------- Sound (Web Audio, no files) ---------- */
+let soundOn = true, actx = null;
+function ctx(){ if (!actx){ try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } return actx; }
+function tone(freq, dur, type, vol, when){
+  if (!soundOn) return; const c = ctx(); if (!c) return;
+  const t = c.currentTime + (when || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const sfxDraw = () => tone(520, 0.08, 'triangle', 0.04);
+const sfxWin  = () => { [523,659,784,1047].forEach((f,i)=>tone(f,0.25,'sine',0.1,i*0.12)); };
+const sfxFail = () => { tone(330,0.3,'triangle',0.07); tone(262,0.45,'triangle',0.07,0.2); };
+
+/* ---------- Canvas ---------- */
+const cv = document.getElementById('cv');
+const g2 = cv.getContext('2d');
+function fit(){
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const rect = cv.getBoundingClientRect();
+  const cssH = rect.height || (rect.width * H / W);
+  cv.width = Math.round(rect.width * dpr); cv.height = Math.round(cssH * dpr);
+  g2.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+window.addEventListener('resize', fit);
+
+/* ---------- Game state ---------- */
+let levelIdx = 0, L = null;
+let lines = [];          // drawn ink strokes: arrays of points
+let segs = [];           // all static segments (level + drawn)
+let parts = [];          // water particles
+let inkLeft = 0, spawned = 0, pouring = false, status = 'playing';
+let happyT = 0, failT = 0, lastT = performance.now(), spawnAcc = 0;
+let drawing = false, current = null, lastPoint = null, emptyTimer = 0;
+
+function setLevel(i){
+  levelIdx = i; L = LEVELS[i];
+  const gl = L.glass;
+  const gx0 = gl.x - gl.w/2, gx1 = gl.x + gl.w/2, gy = gl.y, gb = gl.y + gl.h;
+  segs = L.obst.map(o => ({ x1:o[0], y1:o[1], x2:o[2], y2:o[3], wall:false }));
+  segs.push({x1:gx0,y1:gy,x2:gx0,y2:gb,wall:true});
+  segs.push({x1:gx0,y1:gb,x2:gx1,y2:gb,wall:true});
+  segs.push({x1:gx1,y1:gy,x2:gx1,y2:gb,wall:true});
+  lines = []; parts = []; inkLeft = L.ink; spawned = 0; pouring = false;
+  status = 'playing'; happyT = 0; failT = 0; emptyTimer = 0; spawnAcc = 0;
+  document.getElementById('levelTitle').textContent = 'Level ' + (i+1) + ' · ' + L.name;
+  document.getElementById('pourBtn').textContent = '▶ Pour';
+  setInfo('Draw a line so the water slides into the glass.');
+  updateInk();
+}
+
+/* ---------- Drawing (mouse + touch) ---------- */
+function toWorld(e){
+  const r = cv.getBoundingClientRect();
+  return { x:(e.clientX - r.left) * (W / r.width), y:(e.clientY - r.top) * (H / r.height) };
+}
+function segLen(a,b){ return Math.hypot(b.x-a.x, b.y-a.y); }
+cv.addEventListener('pointerdown', e => {
+  if (status !== 'playing' || inkLeft <= 0) return;
+  cv.setPointerCapture(e.pointerId);
+  drawing = true; current = []; lastPoint = toWorld(e); current.push(lastPoint);
+  sfxDraw();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const p = toWorld(e);
+  const d = segLen(lastPoint, p);
+  if (d < 3) return;
+  const cost = Math.min(d, inkLeft);
+  if (cost <= 0){ endStroke(); return; }
+  inkLeft -= cost;
+  current.push(p); lastPoint = p;
+  updateInk();
+  if (inkLeft <= 0) endStroke();
+});
+function endStroke(){
+  if (!drawing) return;
+  drawing = false;
+  if (current && current.length > 1){
+    lines.push(current);
+    for (let i = 1; i < current.length; i++){
+      const a = current[i-1], b = current[i];
+      segs.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,wall:false});
+    }
+  }
+  current = null; updateInk();
+}
+cv.addEventListener('pointerup', endStroke);
+cv.addEventListener('pointercancel', endStroke);
+cv.addEventListener('pointerleave', endStroke);
+
+/* ---------- Physics ---------- */
+function collideSeg(p, s){
+  const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+  const len2 = dx*dx + dy*dy || 1;
+  let t = ((p.x - s.x1)*dx + (p.y - s.y1)*dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const cx = s.x1 + dx*t, cy = s.y1 + dy*t;
+  const ddx = p.x - cx, ddy = p.y - cy;
+  const d = Math.hypot(ddx, ddy);
+  const minD = R + (s.wall ? 3.5 : LINE_HALF);
+  if (d >= minD || d === 0) return;
+  const nx = ddx / d, ny = ddy / d;
+  p.x = cx + nx * minD; p.y = cy + ny * minD;
+  const vn = p.vx*nx + p.vy*ny;
+  if (vn < 0){
+    p.vx -= (1 + 0.12) * vn * nx;
+    p.vy -= (1 + 0.12) * vn * ny;
+    const tx = -ny, ty = nx;
+    const vt = p.vx*tx + p.vy*ty;
+    p.vx -= vt * tx * 0.06; p.vy -= vt * ty * 0.06;   // slide with light friction
+  }
+}
+function separate(){
+  // simple spatial hash so water pools instead of overlapping
+  const cell = R * 2.2, map = new Map();
+  parts.forEach((p, i) => {
+    const k = Math.floor(p.x/cell) + ',' + Math.floor(p.y/cell);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(i);
+  });
+  parts.forEach((p, i) => {
+    const cx = Math.floor(p.x/cell), cy = Math.floor(p.y/cell);
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++){
+      const list = map.get((cx+ox) + ',' + (cy+oy)); if (!list) continue;
+      for (const j of list){
+        if (j <= i) continue;
+        const q = parts[j];
+        const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+        const min = R * 2;
+        if (d > 0 && d < min){
+          const push = (min - d) / 2, nx = dx/d, ny = dy/d;
+          p.x -= nx*push; p.y -= ny*push; q.x += nx*push; q.y += ny*push;
+        }
+      }
+    }
+  });
+}
+function step(dt){
+  // spawn water from the pipe
+  if (pouring && spawned < L.total && status === 'playing'){
+    spawnAcc += dt * 70;
+    while (spawnAcc >= 1 && spawned < L.total){
+      spawnAcc -= 1; spawned++;
+      parts.push({ x: PIPE.x + (Math.random()-0.5)*6, y: PIPE.y + 14, vx:(Math.random()-0.5)*18, vy:20, alive:true });
+    }
+  }
+  const h = dt / SUBSTEPS;
+  for (let sub = 0; sub < SUBSTEPS; sub++){
+    for (const p of parts){
+      p.vy += G * h;
+      p.vx *= 0.999;
+      const sp = Math.hypot(p.vx, p.vy);
+      if (sp > MAX_V){ p.vx *= MAX_V / sp; p.vy *= MAX_V / sp; }
+      p.x += p.vx * h; p.y += p.vy * h;
+      for (const s of segs) collideSeg(p, s);
+    }
+    separate();
+    // walls again after separation, so water is never pushed out through a wall
+    for (const p of parts) for (const s of segs) collideSeg(p, s);
+  }
+  // remove water that fell out of the world
+  parts = parts.filter(p => p.y < H + 30 && p.x > -30 && p.x < W + 30);
+}
+
+/* ---------- Progress checks ---------- */
+function inGlass(){
+  const gl = L.glass, x0 = gl.x - gl.w/2 + R, x1 = gl.x + gl.w/2 - R;
+  let n = 0;
+  for (const p of parts) if (p.x > x0 && p.x < x1 && p.y > gl.y && p.y < gl.y + gl.h) n++;
+  return n;
+}
+// highest water surface inside the glass (smaller y = higher)
+function waterTop(){
+  const gl = L.glass, x0 = gl.x - gl.w/2 + R, x1 = gl.x + gl.w/2 - R;
+  let top = Infinity;
+  for (const p of parts) if (p.x > x0 && p.x < x1 && p.y > gl.y && p.y < gl.y + gl.h && p.y < top) top = p.y;
+  return top;
+}
+function checkState(dt){
+  const n = inGlass();
+  setInfo((waterTop() <= L.glass.y + L.glass.h*0.4 ? 'Water reached the line' : 'Fill the glass up to the dashed line') + '  ·  In glass: ' + n + ' / ' + L.goal + '  ·  Left: ' + (L.total - spawned + parts.length));
+  const fillY = L.glass.y + L.glass.h * 0.4;
+  const risen = waterTop() <= fillY;               // water has reached the dotted line
+  if (n >= L.goal && risen){ happyT += dt; } else { happyT = Math.max(0, happyT - dt*2); }
+  if (happyT >= 1.2 && status === 'playing'){ win(); return; }
+  // all water is used up and has stopped moving → failed
+  const moving = parts.some(p => Math.hypot(p.vx, p.vy) > 6);
+  if (spawned >= L.total && !moving && !pouring){ failT += dt; } else failT = 0;
+  if (failT > 0.6 && status === 'playing'){ fail(); }
+}
+function win(){
+  status = 'won'; pouring = false; sfxWin();
+  const ratio = inkLeft / L.ink;
+  const stars = ratio > 0.5 ? 3 : ratio > 0.2 ? 2 : 1;
+  progress.stars[levelIdx] = Math.max(progress.stars[levelIdx], stars);
+  if (levelIdx + 1 < LEVELS.length) progress.unlocked = Math.max(progress.unlocked, levelIdx + 2);
+  saveProgress();
+  const hasNext = levelIdx + 1 < LEVELS.length;
+  showEnd('Level clear!', '⭐'.repeat(stars) + '<span style="opacity:.25">' + '⭐'.repeat(3-stars) + '</span>', 'Nice! The water is in the glass.',
+    [hasNext ? ['Next level ▶', () => { hideEnd(); setLevel(levelIdx+1); }, true] : ['All levels done!', hideEnd, true],
+     ['Restart', () => { hideEnd(); setLevel(levelIdx); }, false]]);
+}
+function fail(){
+  status = 'failed'; pouring = false; sfxFail();
+  showEnd('Oops!', '😢', 'The water did not fill the glass up to the line. Draw a better line and try again.',
+    [['Try again', () => { hideEnd(); setLevel(levelIdx); }, true]]);
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+function setInfo(t){ $('info').textContent = t; }
+function updateInk(){
+  const pct = Math.max(0, inkLeft / L.ink) * 100;
+  $('inkFill').style.width = pct + '%';
+  $('inkNum').textContent = Math.max(0, Math.round(inkLeft));
+}
+function showEnd(title, starsHtml, text, buttons){
+  $('endTitle').textContent = title;
+  $('endStars').innerHTML = starsHtml;
+  $('endText').textContent = text;
+  const row = $('endRow'); row.innerHTML = '';
+  buttons.forEach(([label, fn, primary]) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (primary ? ' primary' : '');
+    b.textContent = label; b.onclick = fn; row.appendChild(b);
+  });
+  $('endOv').hidden = false;
+}
+function hideEnd(){ $('endOv').hidden = true; }
+
+function buildLevels(){
+  const grid = $('lvlGrid'); grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const unlocked = i < progress.unlocked;
+    const b = document.createElement('button');
+    b.className = 'lvl'; b.disabled = !unlocked;
+    const st = progress.stars[i] || 0;
+    b.innerHTML = (unlocked ? (i+1) : '🔒') + '<small>' + (unlocked ? lv.name : 'Locked') + '</small><small>' + (st ? '⭐'.repeat(st) : (unlocked ? 'not played' : '')) + '</small>';
+    b.onclick = () => { $('levelsOv').hidden = true; setLevel(i); };
+    grid.appendChild(b);
+  });
+}
+$('levelsBtn').onclick = () => { buildLevels(); $('levelsOv').hidden = false; };
+$('closeLvls').onclick = () => { $('levelsOv').hidden = true; };
+$('restartBtn').onclick = () => { hideEnd(); setLevel(levelIdx); };
+$('clearBtn').onclick = () => {
+  if (status !== 'playing') return;
+  // erase drawn lines and give the ink back
+  lines = []; segs = segs.filter(s => s.wall || L.obst.some(o => o[0]===s.x1 && o[1]===s.y1 && o[2]===s.x2 && o[3]===s.y2));
+  inkLeft = L.ink; updateInk();
+};
+$('pourBtn').onclick = () => {
+  if (status !== 'playing') return;
+  if (spawned >= L.total){ setInfo('All the water has been poured. Try again to restart.'); return; }
+  pouring = !pouring;
+  $('pourBtn').textContent = pouring ? '⏸ Pause' : '▶ Pour';
+  ctx();
+};
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊 Sound' : '🔇 Muted'; };
+$('exitBtn').onclick = () => {
+  window.close();
+  setTimeout(() => { location.href = '../../index.html'; }, 150);
+};
+
+/* ---------- Drawing the scene ---------- */
+function drawFace(cx, cy, happy){
+  g2.save(); g2.lineWidth = 3; g2.strokeStyle = '#1e293b'; g2.fillStyle = '#1e293b';
+  g2.beginPath(); g2.arc(cx-14, cy-6, 3.2, 0, Math.PI*2); g2.fill();
+  g2.beginPath(); g2.arc(cx+14, cy-6, 3.2, 0, Math.PI*2); g2.fill();
+  g2.beginPath();
+  if (happy){ g2.arc(cx, cy+2, 14, 0.15*Math.PI, 0.85*Math.PI); }
+  else { g2.arc(cx, cy+14, 14, 1.15*Math.PI, 1.85*Math.PI); }
+  g2.stroke(); g2.restore();
+}
+function draw(){
+  g2.clearRect(0, 0, W, H);
+  // background
+  g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, W, H);
+  // pipe
+  g2.fillStyle = '#94a3b8'; g2.fillRect(PIPE.x-14, 0, 28, 16);
+  g2.fillStyle = '#64748b'; g2.fillRect(PIPE.x-8, 14, 16, 6);
+  // obstacles
+  g2.strokeStyle = '#64748b'; g2.lineWidth = 8; g2.lineCap = 'round';
+  L.obst.forEach(o => { g2.beginPath(); g2.moveTo(o[0],o[1]); g2.lineTo(o[2],o[3]); g2.stroke(); });
+  // glass
+  const gl = L.glass, gx0 = gl.x - gl.w/2, gx1 = gl.x + gl.w/2, gy = gl.y, gb = gl.y + gl.h;
+  const fillY = gy + gl.h * 0.4;
+  g2.fillStyle = 'rgba(147,197,253,.18)'; g2.fillRect(gx0, gy, gl.w, gl.h);
+  // dotted fill line
+  g2.save(); g2.setLineDash([5,5]); g2.strokeStyle = '#2563eb'; g2.lineWidth = 2;
+  g2.beginPath(); g2.moveTo(gx0+4, fillY); g2.lineTo(gx1-4, fillY); g2.stroke(); g2.restore();
+  g2.strokeStyle = '#334155'; g2.lineWidth = 6; g2.lineJoin = 'round';
+  g2.beginPath(); g2.moveTo(gx0, gy); g2.lineTo(gx0, gb); g2.lineTo(gx1, gb); g2.lineTo(gx1, gy); g2.stroke();
+  // face on glass rim
+  const happy = happyT > 0 || status === 'won';
+  drawFace(gl.x, gy - 22, happy);
+  // drawn ink
+  g2.strokeStyle = '#0f172a'; g2.lineWidth = LINE_HALF*2; g2.lineCap = 'round'; g2.lineJoin = 'round';
+  lines.forEach(s => { g2.beginPath(); g2.moveTo(s[0].x, s[0].y); for (let i=1;i<s.length;i++) g2.lineTo(s[i].x, s[i].y); g2.stroke(); });
+  if (current && current.length > 1){ g2.beginPath(); g2.moveTo(current[0].x, current[0].y); for (let i=1;i<current.length;i++) g2.lineTo(current[i].x, current[i].y); g2.stroke(); }
+  // water
+  g2.fillStyle = '#38bdf8';
+  for (const p of parts){ g2.beginPath(); g2.arc(p.x, p.y, R, 0, Math.PI*2); g2.fill(); }
+}
+
+/* ---------- Main loop ---------- */
+function frame(now){
+  const dt = Math.min(0.033, (now - lastT) / 1000); lastT = now;
+  if (status === 'playing'){ step(dt); checkState(dt); }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Start ---------- */
+fit();
+setLevel(Math.min(progress.unlocked, LEVELS.length) - 1);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

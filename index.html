@@ -181,6 +181,11 @@ body{top:0!important}
 .install-bar .btn.small{padding:.45rem .9rem}
 .install-x{border:0;background:none;font-size:1rem;cursor:pointer;color:var(--muted);padding:.2rem .4rem}
 
+/* ============ GAMES PANEL ============ */
+.games-panel{margin-top:.5rem;display:flex;flex-direction:column;gap:.35rem;width:min(300px,80%)}
+.games-panel[hidden]{display:none}
+.games-panel a{display:block;background:#fff;color:#1e3a5f;text-decoration:none;font-weight:700;font-size:.85rem;padding:.5rem .7rem;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.games-panel a:hover{background:#eef4fb}
 /* ============ HERO: background photo, name top-left, buttons on the left ============ */
 .hero{position:relative;min-height:90vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:2.2rem 1.4rem 2.6rem;background:#1e293b url('hero-bg.jpg') center/cover no-repeat;color:#fff;overflow:hidden}
 .hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,23,42,.82) 0%,rgba(15,23,42,.5) 50%,rgba(15,23,42,.15) 100%);z-index:0}
@@ -219,6 +224,7 @@ body{top:0!important}
     <a href="calculator.html">Calculator</a>
     <a href="quiz.html">Quiz</a>
     <a href="learn.html">Class</a>
+    <a href="games/water-in-glass/water-in-glass.html">Games: Water in Glass</a>
     <div class="menu-lang">
       <span>Language</span>
       <div id="google_translate_element" class="gt"></div>
@@ -246,6 +252,10 @@ body{top:0!important}
     <a class="btn" href="calculator.html">Calculator</a>
     <a class="btn" href="quiz.html">Quiz</a>
     <a class="btn" href="learn.html">Class</a>
+    <button class="btn" type="button" id="gamesBtn" aria-expanded="false" aria-controls="gamesPanel">Games</button>
+  </div>
+  <div class="games-panel" id="gamesPanel" hidden>
+    <a href="games/water-in-glass/water-in-glass.html">🫧 Water in Glass</a>
   </div>
 </header>
 
@@ -383,6 +393,13 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
     btn.hidden=true; bar.hidden=false;
   }
   close.onclick=()=>{ bar.hidden=true; try{localStorage.setItem('install-dismissed','1');}catch(e){} };
+})();
+</script>
+<script>
+(function(){
+  const b=document.getElementById('gamesBtn'), p=document.getElementById('gamesPanel');
+  b.addEventListener('click', e => { e.stopPropagation(); const open = p.hidden; p.hidden = !open; b.setAttribute('aria-expanded', String(open)); });
+  document.addEventListener('click', e => { if (!p.hidden && !p.contains(e.target) && e.target !== b){ p.hidden = true; b.setAttribute('aria-expanded','false'); } });
 })();
 </script>
 </body>
