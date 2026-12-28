@@ -1447,7 +1447,15 @@ try {
   const saved = localStorage.getItem('calc-tab');
   if (TABS.indexOf(saved) !== -1) start = saved;
 } catch(e){}
+// links from the home page can open a tab (?tab=elec) and a card inside it (?card=3)
+const qs = new URLSearchParams(location.search);
+if (TABS.indexOf(qs.get('tab')) !== -1) start = qs.get('tab');
 setTab(start);
+if (qs.get('card') !== null){
+  const chips = document.querySelectorAll(start === 'mech' ? '#chipsMech .chip' : '#chipsElec .chip');
+  const c = chips[Number(qs.get('card'))];
+  if (c) c.click();
+}
 
 })();
 </script>
