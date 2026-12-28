@@ -81,7 +81,7 @@ canvas{display:block;margin:0 auto;width:min(100%,calc((100vh - 255px) * 360 / 5
 'use strict';
 
 /* ---------- Level data ---------- */
-// Five hand-made levels first. Levels 6..150 are generated from a fixed seed,
+// Five hand-made levels first. Levels 6..300 are generated from a fixed seed,
 // so every level is always the same and every level looks different.
 const HAND = [
   { ink:500, total:140, goal:50,  glass:{x:270,y:440,w:96,h:100}, obst:[] },
@@ -90,7 +90,7 @@ const HAND = [
   { ink:520, total:200, goal:80,  glass:{x:180,y:470,w:110,h:70}, obst:[[20,330,130,330],[230,330,340,330],[180,190,180,240]] },
   { ink:600, total:240, goal:95,  glass:{x:300,y:480,w:100,h:70}, obst:[[30,200,250,200],[110,330,340,330],[20,440,150,440]] }
 ];
-const MAX_LEVEL = 150;
+const MAX_LEVEL = 300;
 const W = 360, H = 560;
 const PIPE = {x:180, y:14};
 
@@ -98,26 +98,107 @@ function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 101390
 function genLevel(i){
   if (i < HAND.length) return HAND[i];
   const r = rng(i * 7919 + 12345);
-  const d = Math.min(1, i / (MAX_LEVEL - 1));            // 0 = easy, 1 = hard
-  const gw = Math.round(100 - d * 30 + r() * 8);          // glass width
-  const gh = Math.round(70 + r() * 36);                    // glass height
+  const d = Math.min(1, i / (MAX_LEVEL - 1));                  // 0 = easy, 1 = hard
+  const KINDS = ['easy', 'medium', 'hard', 'zigzag', 'narrow', 'pegs', 'cup', 'boxes', 'bridge', 'wall'];
+  const kind = KINDS[Math.floor(r() * KINDS.length)];
+  const cl = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  // glass size and place
+  let gw = 90, gh = 70;
+  if (kind === 'easy')   { gw = 110 + r()*10; gh = 80 + r()*20; }
+  if (kind === 'medium') { gw = 95 + r()*12;  gh = 70 + r()*25; }
+  if (kind === 'hard')   { gw = 82 + r()*12;  gh = 60 + r()*15; }
+  if (kind === 'zigzag') { gw = 90 + r()*14;  gh = 62 + r()*18; }
+  if (kind === 'narrow') { gw = 70 + r()*8;   gh = 60 + r()*18; }
+  if (kind === 'pegs')   { gw = 96 + r()*10;  gh = 70 + r()*15; }
+  if (kind === 'cup')    { gw = 84 + r()*10;  gh = 66 + r()*14; }
+  if (kind === 'boxes')  { gw = 90 + r()*10;  gh = 70 + r()*15; }
+  if (kind === 'bridge') { gw = 84 + r()*12;  gh = 66 + r()*14; }
+  if (kind === 'wall')   { gw = 86 + r()*12;  gh = 66 + r()*16; }
+  gw = Math.round(gw); gh = Math.round(gh);
   const gx = Math.round(gw/2 + 14 + r() * (W - gw - 28));
-  const gy = Math.round(H - 30 - gh - r() * 40);
-  const count = Math.min(6, 1 + Math.floor(d * 5) + (r() < 0.5 ? 1 : 0));
+  const gy = Math.round(H - 30 - gh - r() * 30);
+  const top = 140, bottom = gy - 40;
   const obst = [];
-  for (let j = 0; j < count; j++){
-    const y = Math.round(150 + (j + 0.5) * ((gy - 210) / (count + 0.5)) + (r() - 0.5) * 24);
-    if (y > gy - 60) continue;
-    const len = Math.round(90 + r() * 130);
-    const x1 = Math.round(20 + r() * (W - 40 - len));
-    const slope = (r() - 0.5) * 40;
-    obst.push([x1, y, x1 + len, Math.round(y + slope)]);
+  const add = (x1, y1, x2, y2) => obst.push([cl(x1, 4, W-4), cl(y1, 0, H), cl(x2, 4, W-4), cl(y2, 0, H)]);
+  const count = 2 + Math.floor(d * 3) + Math.floor(r() * 2);
+
+  if (kind === 'easy' || kind === 'medium' || kind === 'hard'){
+    const lenMin = kind === 'easy' ? 80 : kind === 'medium' ? 90 : 110;
+    const lenMax = kind === 'easy' ? 120 : kind === 'medium' ? 150 : 180;
+    const n = kind === 'easy' ? 1 + Math.floor(d*2) : kind === 'medium' ? 2 + Math.floor(d*2) : 4 + Math.floor(d*2);
+    for (let j = 0; j < n; j++){
+      const y = top + (j + 0.5) * ((bottom - top) / (n + 0.5)) + (r() - 0.5) * 16;
+      const len = lenMin + r() * (lenMax - lenMin);
+      const x1 = 20 + r() * (W - 40 - len);
+      add(x1, y, x1 + len, y + (r() - 0.5) * 40);
+    }
+  } else if (kind === 'zigzag'){
+    const n = 3 + Math.floor(d*2);
+    for (let j = 0; j < n; j++){
+      const y = top + (j + 0.5) * ((bottom - top) / (n + 0.5));
+      const len = 190 + r() * 40;
+      const x1 = (j % 2 === 0) ? 10 : W - 10 - len;
+      add(x1, y, x1 + len, y + (r() - 0.5) * 14);
+    }
+  } else if (kind === 'narrow'){
+    const n = 2 + Math.floor(d*2);
+    for (let j = 0; j < n; j++){
+      const y = top + (j + 0.5) * ((bottom - top) / (n + 0.5)) + (r() - 0.5) * 16;
+      const len = 80 + r() * 40;
+      const x1 = 20 + r() * (W - 40 - len);
+      add(x1, y, x1 + len, y + (r() - 0.5) * 30);
+    }
+    const ty = gy - 60;
+    add(gx - gw/2 - 46, ty - 30, gx - gw/2 + 10, ty + 10);
+    add(gx + gw/2 + 46, ty - 30, gx + gw/2 - 10, ty + 10);
+  } else if (kind === 'pegs'){
+    // a field of small pegs: the water has to bounce its way down
+    const rows = 3 + Math.floor(d*2), cols = 5;
+    for (let row = 0; row < rows; row++){
+      const y = top + row * ((bottom - top) / rows) + 10;
+      for (let c = 0; c < cols; c++){
+        const x = 40 + c * 65 + (row % 2) * 32 + (r() - 0.5) * 10;
+        add(x - 5, y, x + 5, y + 1);
+      }
+    }
+  } else if (kind === 'cup'){
+    // a ramp that lands in a V-cup above the glass
+    const cx = gx, cupY = gy - 40;
+    add(20, top + 30, 150, top + 70 + r()*40);
+    add(cx - gw/2 - 42, cupY - 90, cx - gw/2 + 4, cupY + 6);
+    add(cx + gw/2 + 42, cupY - 90, cx + gw/2 - 4, cupY + 6);
+    add(40, bottom - 60 - r()*40, 130, bottom - 30);
+  } else if (kind === 'boxes'){
+    // two open boxes that the water has to get out of
+    const n = 1 + Math.floor(d * 1.5);
+    for (let j = 0; j < n; j++){
+      const bw = 90 + r()*40, bh = 50 + r()*30;
+      const bx = 30 + r() * (W - 60 - bw), by = top + 20 + j * ((bottom - top) / (n + 0.5));
+      add(bx, by, bx, by + bh);                                // left wall
+      add(bx + bw, by, bx + bw, by + bh);                      // right wall
+      add(bx, by + bh, bx + bw, by + bh);                      // floor
+      add(bx, by, bx + bw*0.3, by);                            // top-left lip (the top-right is open)
+    }
+  } else if (kind === 'bridge'){
+    // two shelves with a gap in the middle: draw a line to bridge the gap
+    const y = top + 40 + r() * 60, gapW = 60 + r()*25, mid = gx + (r()-0.5)*30;
+    add(10, y, mid - gapW/2, y + (r()-0.5)*10);
+    add(mid + gapW/2, y, W - 10, y + (r()-0.5)*10);
+    if (count > 3){ const y2 = y + 110; add(20, y2, 170, y2 + 8); }
+  } else if (kind === 'wall'){
+    // a tall wall with a small door: the water must find the door
+    const wx = 80 + r() * (W - 160), doorY = top + 60 + r() * (bottom - top - 120);
+    add(wx, top + 10, wx, doorY - 22);
+    add(wx, doorY + 22, wx, bottom);
+    const n = Math.max(0, count - 2);
+    for (let j = 0; j < n; j++){ const yy = top + 20 + j * 45; add(wx + 10 + (j % 2) * 90, yy, wx + 80 + (j % 2)*90, yy + 10); }
   }
+
   const total = Math.round(120 + i * 0.7 + r() * 20);
   const goal = Math.round(total * 0.42);
   const dist = Math.hypot(gx - PIPE.x, gy - PIPE.y);
   const ink = Math.max(Math.round(420 + d * 260 + r() * 40), Math.round(dist * 1.4));
-  return { ink, total, goal, glass:{x:gx, y:gy, w:gw, h:gh}, obst };
+  return { kind, ink, total, goal, glass:{x:gx, y:gy, w:gw, h:gh}, obst };
 }
 const LEVEL_CACHE = [];
 // The goal is computed from the glass size, so the water really can reach the dashed line.
@@ -210,7 +291,7 @@ function setLevel(i){
   strokes = []; parts = []; inkLeft = L.ink; spawned = 0; pouring = false;
   status = 'playing'; happyT = 0; failT = 0; spawnAcc = 0;
   rebuildSegs();
-  document.getElementById('levelTitle').textContent = 'Level ' + (i+1) + ' of ' + MAX_LEVEL;
+  document.getElementById('levelTitle').textContent = 'Level ' + (i+1) + ' of ' + MAX_LEVEL + (L.kind ? ' · ' + L.kind : '');
   document.getElementById('pourBtn').textContent = '▶ Pour';
   setInfo('Draw a line so the water slides into the glass.');
   updateInk();
@@ -301,25 +382,47 @@ function separate(){
     }
   });
 }
+// true if the path from (px,py) to (nx,ny) crosses the line segment s
+function crossesSeg(px, py, nx, ny, s){
+  const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+  const a = dx*(py - s.y1) - dy*(px - s.x1);
+  const b = dx*(ny - s.y1) - dy*(nx - s.x1);
+  if (a * b >= 0) return false;                      // both on the same side
+  const t = a / (a - b);
+  const ix = px + (nx - px)*t, iy = py + (ny - py)*t;
+  const u = ((ix - s.x1)*dx + (iy - s.y1)*dy) / (dx*dx + dy*dy || 1);
+  return u >= -0.05 && u <= 1.05;                    // the crossing is on the segment itself
+}
+function keepOnSide(p){
+  // the particle moved through a line (e.g. pushed by another particle): put it back where it was
+  for (const s of segs){
+    if (crossesSeg(p.bx, p.by, p.x, p.y, s)){
+      p.x = p.bx; p.y = p.by; p.vx *= 0.2; p.vy *= 0.2;
+      return;
+    }
+  }
+}
 function step(dt){
   if (pouring && spawned < L.total && status === 'playing'){
     spawnAcc += dt * 70;
     while (spawnAcc >= 1 && spawned < L.total){
       spawnAcc -= 1; spawned++;
-      parts.push({ x: PIPE.x + (Math.random()-0.5)*6, y: PIPE.y + 14, vx:(Math.random()-0.5)*18, vy:20 });
+      parts.push({ x: PIPE.x + (Math.random()-0.5)*6, y: PIPE.y + 14, vx:(Math.random()-0.5)*18, vy:20, bx:PIPE.x, by:PIPE.y + 14 });
     }
   }
   const h = dt / SUBSTEPS;
   for (let sub = 0; sub < SUBSTEPS; sub++){
     for (const p of parts){
+      p.bx = p.x; p.by = p.y;                        // last safe position
       p.vy += G * h; p.vx *= 0.999;
       const sp = Math.hypot(p.vx, p.vy);
       if (sp > MAX_V){ p.vx *= MAX_V / sp; p.vy *= MAX_V / sp; }
       p.x += p.vx * h; p.y += p.vy * h;
+      keepOnSide(p);
       for (const s of segs) collideSeg(p, s);
     }
     separate();
-    for (const p of parts) for (const s of segs) collideSeg(p, s);
+    for (const p of parts){ keepOnSide(p); for (const s of segs) collideSeg(p, s); }
   }
   parts = parts.filter(p => p.y < H + 30 && p.x > -30 && p.x < W + 30);
 }
