@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>हनुमान चालीसा</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fdf6e3;color:#3b2a14;display:flex;flex-direction:column;transition:background .3s,color .3s;user-select:none;-webkit-user-select:none}
+body.night{background:#14110b;color:#eadfc8}
+.top{display:flex;gap:6px;align-items:center;padding:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;font-size:.85rem;background:#fff;color:#3b2a14;cursor:pointer;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+body.night .btn{background:#2a2316;color:#eadfc8}
+.btn.on{background:#b45309;color:#fff}
+.btn:active{transform:scale(.96)}
+.sp{flex:1}
+.title{text-align:center;font-weight:800;font-size:1.02rem;padding:2px 10px 6px}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;touch-action:pan-y}
+.book{width:min(94vw,520px);height:100%;max-height:64vh;overflow-y:auto;background:#fffdf5;border-radius:16px;padding:18px 18px 22px;box-shadow:0 10px 30px rgba(60,40,10,.18);border:1px solid #e8d9b5;transition:transform .3s ease,opacity .3s ease}
+body.night .book{background:#1f1a12;border-color:#3a3020;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.book.out-next{transform:rotateY(-65deg);opacity:0}
+.book.out-prev{transform:rotateY(65deg);opacity:0}
+.book.in-next{transform:rotateY(65deg);opacity:0;transition:none}
+.book.in-prev{transform:rotateY(-65deg);opacity:0;transition:none}
+.verse{font-size:1.18rem;line-height:2.1;margin:4px 0;text-align:center}
+.en{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.92rem;line-height:1.6;color:#6b5a3a;text-align:center;margin:0 0 14px;font-style:italic}
+body.night .en{color:#c9b890}
+.w{display:inline;padding:1px 3px;border-radius:6px;cursor:pointer;transition:background .12s,color .12s}
+.w.on{background:#f59e0b;color:#1f1300;font-weight:800;box-shadow:0 0 0 2px #f59e0b}
+body.night .w.on{background:#fbbf24;color:#1f1300}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;font-weight:700;font-size:.9rem;gap:8px}
+.nav button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;background:#fff;color:#3b2a14;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+body.night .nav button{background:#2a2316;color:#eadfc8}
+.nav button:disabled{opacity:.4}
+.ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:6px 12px 4px}
+#main{border:0;border-radius:14px;padding:12px 26px;font:inherit;font-weight:800;font-size:1.05rem;background:#b45309;color:#fff;cursor:pointer;min-width:160px;box-shadow:0 4px 12px rgba(180,83,9,.3)}
+#main:active{transform:scale(.97)}
+.ctrl label{font-size:.82rem;font-weight:700;display:flex;align-items:center;gap:6px}
+#speed{width:110px}
+.msg{min-height:1.2em;font-size:.8rem;text-align:center;padding:4px 10px 12px;opacity:.85}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a class="btn" href="../index.html">🏠 होम</a>
+  <div class="sp"></div>
+  <button class="btn" id="en">English अनुवाद</button>
+  <button class="btn" id="night">🌙</button>
+</div>
+<div class="title">हनुमान चालीसा</div>
+
+<div class="stage"><div class="book" id="book"></div></div>
+
+<div class="nav">
+  <button id="prev">◀ पिछला</button>
+  <span id="pg"></span>
+  <button id="next">अगला ▶</button>
+</div>
+
+<div class="ctrl">
+  <button id="main">▶ शुरू करें</button>
+  <label>गति <input type="range" id="speed" min="0.6" max="1.6" step="0.05" value="0.95"><span id="spdTxt">0.95</span></label>
+  <label><input type="checkbox" id="autoflip" checked> अपने-आप पन्ना पलटें</label>
+</div>
+<div class="msg" id="msg"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= TEXT (Hindi verses and English meaning, page by page) ================= */
+const BOOK = {
+  title: 'हनुमान चालीसा',
+  pages: [
+    { hi: [ 'श्रीगुरु चरन सरोज रज, निज मनु मुकुरु सुधारि।',
+            'बरनउँ रघुबर बिमल जसु, जो दायकु फल चारि॥',
+            'बुद्धिहीन तनु जानिके, सुमिरौं पवन-कुमार।',
+            'बल बुधि बिद्या देहु मोहिं, हरहु कलेस बिकार॥' ],
+      en: [ 'With the dust of my Guru\'s lotus feet I polish the mirror of my mind,',
+            'and sing the pure glory of Raghubar, who grants the four fruits of life.',
+            'Knowing myself to be without wisdom, I remember the son of the Wind;',
+            'give me strength, wisdom and learning, and remove my sorrows and impurities.' ] },
+    { hi: [ 'जय हनुमान ज्ञान गुन सागर। जय कपीस तिहुँ लोक उजागर॥',
+            'राम दूत अतुलित बल धामा। अंजनि-पुत्र पवनसुत नामा॥',
+            'महावीर बिक्रम बजरंगी। कुमति निवार सुमति के संगी॥',
+            'कंचन बरन बिराज सुबेसा। कानन कुंडल कुंचित केसा॥' ],
+      en: [ 'Victory to Hanuman, ocean of wisdom and virtue! Victory to the lord of monkeys, who lights up all three worlds.',
+            'You are the messenger of Ram, abode of incomparable strength; son of Anjani, known as Pavanputra.',
+            'Great hero, mighty and thunderbolt-bodied, you are the companion of good sense and the destroyer of bad thinking.',
+            'Your complexion is golden, you are splendidly dressed, with earrings and curly hair.' ] },
+    { hi: [ 'हाथ बज्र अरु ध्वजा बिराजै। काँधे मूँज जनेऊ साजै॥',
+            'संकर सुवन केसरीनंदन। तेज प्रताप महा जग बंदन॥',
+            'बिद्यावान गुनी अति चातुर। राम काज करिबे को आतुर॥',
+            'प्रभु चरित्र सुनिबे को रसिया। राम लखन सीता मन बसिया॥' ],
+      en: [ 'A thunderbolt is in your hand and a flag adorns it; a sacred thread of munja grass graces your shoulder.',
+            'Son of Shankar, son of Kesari, your glory and splendour are celebrated across the world.',
+            'Learned, virtuous and very clever, you are always eager to do Ram\'s work.',
+            'You love to hear the Lord\'s stories; Ram, Lakshman and Sita dwell in your mind.' ] },
+    { hi: [ 'सूक्ष्म रूप धरि सियहिं दिखावा। बिकट रूप धरि लंक जरावा॥',
+            'भीम रूप धरि असुर सँहारे। रामचंद्र के काज सँवारे॥',
+            'लाय सजीवन लखन जियाए। श्री रघुबीर हरषि उर लाए॥',
+            'रघुपति कीन्ही बहुत बड़ाई। तुम मम प्रिय भरतहि सम भाई॥' ],
+      en: [ 'You showed yourself to Sita in a tiny form, and in a terrifying form you set Lanka ablaze.',
+            'Taking a mighty form you destroyed the demons and accomplished Ramchandra\'s tasks.',
+            'You brought Sanjivani to revive Lakshman, and Shri Raghubir embraced you with joy.',
+            'Raghupati praised you greatly, saying you are as dear to me as my brother Bharat.' ] },
+    { hi: [ 'सहस बदन तुम्हरो जस गावैं। अस कहि श्रीपति कंठ लगावैं॥',
+            'सनकादिक ब्रह्मादि मुनीसा। नारद सारद सहित अहीसा॥',
+            'जम कुबेर दिक्पाल जहाँ ते। कबि कोबिद कहि सके कहाँ ते॥',
+            'तुम उपकार सुग्रीवहिं कीन्हा। राम मिलाय राज पद दीन्हा॥' ],
+      en: [ 'A thousand mouths sing your glory; saying so, the Lord of Lakshmi embraced you.',
+            'Sanak, Brahma and the sages, Narad, Sarasvati and Shesh, along with the others,',
+            'Yama, Kubera, the guardians of the directions, poets and scholars—none can fully describe you.',
+            'You did a great favour to Sugriv, uniting him with Ram and giving him the kingdom.' ] },
+    { hi: [ 'तुम्हरो मंत्र बिभीषन माना। लंकेश्वर भए सब जग जाना॥',
+            'जुग सहस्र जोजन पर भानू। लील्यो ताहि मधुर फल जानू॥',
+            'प्रभु मुद्रिका मेलि मुख माहीं। जलधि लाँघि गए अचरज नाहीं॥',
+            'दुर्गम काज जगत के जेते। सुगम अनुग्रह तुम्हरे तेते॥' ],
+      en: [ 'Vibhishan followed your counsel and became lord of Lanka; the whole world knows it.',
+            'Thousands of yojanas away, you took the sun for a sweet fruit and swallowed it.',
+            'Carrying Ram\'s ring in your mouth you leapt across the ocean—no wonder in that.',
+            'All the hard tasks of the world become easy by your grace.' ] },
+    { hi: [ 'राम दुआरे तुम रखवारे। होत न आज्ञा बिनु पैसारे॥',
+            'सब सुख लहै तुम्हारी सरना। तुम रच्छक काहू को डर ना॥',
+            'आपन तेज सम्हारो आपै। तीनों लोक हाँक तें काँपै॥',
+            'भूत पिसाच निकट नहिं आवै। महाबीर जब नाम सुनावै॥' ],
+      en: [ 'You are the guardian at Ram\'s door; no one enters without your permission.',
+            'One who takes refuge in you finds all happiness; you protect them, so they fear nothing.',
+            'You alone can hold your own splendour; the three worlds tremble at your roar.',
+            'Ghosts and evil spirits do not come near when the name of the great hero is spoken.' ] },
+    { hi: [ 'नासै रोग हरै सब पीरा। जपत निरंतर हनुमत बीरा॥',
+            'संकट तें हनुमान छुड़ावै। मन क्रम बचन ध्यान जो लावै॥',
+            'सब पर राम तपस्वी राजा। तिन के काज सकल तुम साजा॥',
+            'और मनोरथ जो कोई लावै। सोइ अमित जीवन फल पावै॥' ],
+      en: [ 'Diseases are destroyed and all pain removed by constantly chanting the name of brave Hanumat.',
+            'Hanuman frees one from trouble—whoever remembers him with mind, deed and word.',
+            'Ram, the ascetic king over all, has accomplished all his tasks through you.',
+            'Whatever desire one brings, one obtains the endless fruit of life.' ] },
+    { hi: [ 'चारों जुग परताप तुम्हारा। है परसिद्ध जगत उजियारा॥',
+            'साधु संत के तुम रखवारे। असुर निकंदन राम दुलारे॥',
+            'अष्ट सिद्धि नौ निधि के दाता। अस बर दीन जानकी माता॥',
+            'राम रसायन तुम्हरे पासा। सदा रहो रघुपति के दासा॥' ],
+      en: [ 'Your glory prevails in all four ages, and your light illumines the world.',
+            'You are the protector of saints, destroyer of demons, and beloved of Ram.',
+            'You grant the eight siddhis and nine treasures; Mother Janaki gave you this boon.',
+            'You hold the nectar of Ram\'s name; may you always remain the servant of Raghupati.' ] },
+    { hi: [ 'तुम्हरे भजन राम को पावै। जनम जनम के दुख बिसरावै॥',
+            'अंत काल रघुबर पुर जाई। जहाँ जन्म हरिभक्त कहाई॥',
+            'और देवता चित्त न धरई। हनुमत सेइ सर्ब सुख करई॥',
+            'संकट कटै मिटै सब पीरा। जो सुमिरै हनुमत बलबीरा॥' ],
+      en: [ 'Through your devotion one attains Ram, and the sorrows of countless births are forgotten.',
+            'At life\'s end one goes to Raghubar\'s abode, and is known as a devotee of Hari.',
+            'One does not hold other gods in mind; by worshipping Hanumat, all happiness comes.',
+            'Troubles are cut off and all pain ends for one who remembers brave Hanumat.' ] },
+    { hi: [ 'जय जय जय हनुमान गोसाईं। कृपा करहु गुरु देव की नाईं॥',
+            'जो सत बार पाठ कर कोई। छूटहि बंदि महा सुख होई॥',
+            'जो यह पढ़ै हनुमान चालीसा। होय सिद्धि साखी गौरीसा॥',
+            'तुलसीदास सदा हरि चेरा। कीजै नाथ हृदय महँ डेरा॥' ],
+      en: [ 'Victory, victory, victory to Lord Hanuman! Show mercy as a Guru does.',
+            'Whoever recites this a hundred times is freed from bondage and attains great joy.',
+            'Whoever reads the Hanuman Chalisa attains success—Gauri\'s lord (Shiva) is the witness.',
+            'Tulsidas is ever Hari\'s servant; Lord, make your home in my heart.' ] },
+    { hi: [ 'पवनतनय संकट हरन मंगल मूरति रूप।',
+            'राम लखन सीता सहित हृदय बसहु सुर भूप॥' ],
+      en: [ 'O son of the Wind, remover of troubles, embodiment of auspiciousness,',
+            'dwell in my heart along with Ram, Lakshman and Sita, O king of the gods.' ] }
+  ]
+};
+
+/* ================= STATE ================= */
+let page = 0, words = [], wordEls = [];
+let curWord = 0, playing = false, paused = false, token = 0;
+let flipping = false, pendingStart = null, suppressTap = false;
+let rate = 0.95, voice = null, autoFlip = true, showEn = false;
+
+const $ = id => document.getElementById(id);
+const bookEl = $('book'), stage = document.querySelector('.stage');
+const MAX = BOOK.pages.length - 1;
+
+/* ================= VOICE (browser Hindi speech, no audio files) ================= */
+function loadVoices(){
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => /^hi(-|_|$)/i.test(v.lang)) || null;
+  if (!voice && vs.length) msg('इस फ़ोन पर हिंदी आवाज़ नहीं मिली। फ़ोन की Text-to-Speech सेटिंग में Hindi जोड़ें।');
+}
+if ('speechSynthesis' in window){ speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); }
+function msg(t){ $('msg').textContent = t; }
+
+function setHL(i){
+  wordEls.forEach((el, k) => el.classList.toggle('on', k === i));
+  if (i >= 0 && wordEls[i]) wordEls[i].scrollIntoView({ block:'center', behavior:'smooth' });
+}
+function setMain(){
+  $('main').textContent = playing ? '⏸ रोकें' : (paused ? '▶ जारी रखें' : '▶ शुरू करें');
+  $('pg').textContent = (page + 1) + ' / ' + (MAX + 1);
+  $('prev').disabled = page === 0;
+  $('next').disabled = page === MAX;
+  $('en').classList.toggle('on', showEn);
+}
+
+/* read word k, then the next one; each step checks its own token so old reads never clash */
+function speakFrom(i){
+  token++; const my = token;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  playing = true; paused = false; setMain(); msg('');
+  if (!('speechSynthesis' in window)){ msg('इस browser में आवाज़ सपोर्ट नहीं है'); playing = false; setMain(); return; }
+  const step = k => {
+    if (my !== token) return;
+    if (k >= words.length){ pageDone(); return; }
+    curWord = k; setHL(k);
+    const u = new SpeechSynthesisUtterance(words[k].text);
+    u.lang = 'hi-IN'; u.rate = rate;
+    if (voice) u.voice = voice;
+    u.onend = () => { if (my === token) step(k + 1); };
+    u.onerror = e => { if (my !== token) return; if (e.error === 'interrupted' || e.error === 'canceled') return; step(k + 1); };
+    speechSynthesis.speak(u);
+  };
+  step(i);
+}
+function pause(){
+  token++;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  playing = false; paused = true; setMain();          // curWord stays on the word that was being read
+}
+function pageDone(){
+  playing = false; paused = false;
+  if (autoFlip && page < MAX){
+    flipTo(page + 1, 'next', () => speakFrom(0));      // continue from the top of the next page
+  } else {
+    setHL(-1); curWord = 0; setMain(); msg('पुस्तक समाप्त हुई।');
+  }
+}
+
+/* ================= PAGE RENDER ================= */
+function buildPage(){
+  const p = BOOK.pages[page];
+  bookEl.innerHTML = ''; words = []; wordEls = [];
+  p.hi.forEach((line, idx) => {
+    const div = document.createElement('div');
+    div.className = 'verse';
+    line.split(/\s+/).forEach(w => {
+      if (!w) return;
+      const sp = document.createElement('span');
+      sp.className = 'w'; sp.dataset.i = words.length; sp.textContent = w + ' ';
+      words.push({ text: w });
+      div.appendChild(sp);
+    });
+    bookEl.appendChild(div);
+    if (showEn){                                       // English meaning of this page only
+      const e = document.createElement('div');
+      e.className = 'en'; e.textContent = p.en[idx];
+      bookEl.appendChild(e);
+    }
+  });
+  wordEls = [...bookEl.querySelectorAll('.w')];
+  curWord = 0; setHL(-1); setMain();
+  bookEl.scrollTop = 0;
+  save();
+}
+/* a flip: the page turns out, the next page turns in; speech is cancelled first so nothing overlaps */
+function flipTo(newPage, dir, afterFlip){
+  if (flipping || newPage < 0 || newPage > MAX) return;
+  flipping = true;
+  token++; if ('speechSynthesis' in window) speechSynthesis.cancel();
+  playing = false; paused = false; setMain();
+  bookEl.classList.add(dir === 'next' ? 'out-next' : 'out-prev');
+  setTimeout(() => {
+    page = newPage; showEn = false; buildPage();
+    bookEl.classList.remove('out-next', 'out-prev');
+    bookEl.classList.add(dir === 'next' ? 'in-next' : 'in-prev');
+    void bookEl.offsetWidth;
+    bookEl.classList.remove('in-next', 'in-prev');
+    setTimeout(() => {
+      flipping = false;
+      if (afterFlip){
+        pendingStart = setTimeout(() => { pendingStart = null; afterFlip(); }, 450);   // a tap in this window cancels it
+      }
+    }, 320);
+  }, 300);
+}
+function save(){ try{ localStorage.setItem('books.hanuman', JSON.stringify({ page })); }catch(e){} }
+
+/* ================= TAP / SWIPE ================= */
+function onWordTap(i){
+  if (flipping || suppressTap) return;
+  if (pendingStart){ clearTimeout(pendingStart); pendingStart = null; }
+  speakFrom(i);
+}
+bookEl.addEventListener('click', e => {
+  const w = e.target.closest('.w');
+  if (w) onWordTap(Number(w.dataset.i));
+});
+
+let ptr = null;
+stage.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY }; });
+stage.addEventListener('pointerup', e => {
+  if (!ptr) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  ptr = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    suppressTap = true; setTimeout(() => suppressTap = false, 350);   // a swipe is not also a tap
+    if (dx < 0) manualTurn(page + 1); else manualTurn(page - 1);
+  }
+});
+
+/* ================= CONTROLS ================= */
+function manualTurn(newPage){
+  if (flipping || newPage < 0 || newPage > MAX) return;
+  const wasPlaying = playing;
+  flipTo(newPage, newPage > page ? 'next' : 'prev', wasPlaying ? () => speakFrom(0) : null);
+}
+$('main').onclick = () => {
+  if (flipping) return;
+  if (playing) pause();
+  else speakFrom(curWord);                 // Start, or Continue from the exact paused word
+};
+$('prev').onclick = () => manualTurn(page - 1);
+$('next').onclick = () => manualTurn(page + 1);
+$('en').onclick = () => {                  // translation for this page only
+  showEn = !showEn;
+  const wasPlaying = playing;
+  token++; if ('speechSynthesis' in window) speechSynthesis.cancel();
+  playing = false; paused = false;
+  buildPage();
+  if (wasPlaying) speakFrom(0);
+};
+$('speed').addEventListener('input', e => {
+  rate = Number(e.target.value); $('spdTxt').textContent = rate.toFixed(2);
+  if (playing) speakFrom(curWord);         // new speed right away, from the current word
+});
+$('autoflip').addEventListener('change', e => { autoFlip = e.target.checked; });
+$('night').onclick = () => document.body.classList.toggle('night');
+
+/* ================= START (silent: nothing is spoken until the user presses the button) ================= */
+(function init(){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem('books.hanuman')); }catch(e){}
+  page = (saved && Number.isInteger(saved.page)) ? Math.min(Math.max(saved.page, 0), MAX) : 0;
+  buildPage();
+})();
+
+})();
+</script>
+</body>
+</html>
