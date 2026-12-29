@@ -362,6 +362,18 @@ footer *{color:#f8fafc}
 @keyframes nmGlow{0%,100%{text-shadow:0 0 4px #fff,0 0 10px rgba(255,255,255,.4)}50%{text-shadow:0 0 14px #38bdf8,0 0 28px #38bdf8}}
 .st-spread{animation:nmSpread 3s ease-in-out infinite}
 @keyframes nmSpread{0%,100%{letter-spacing:-1px}50%{letter-spacing:8px}}
+
+/* ===== app window inside the mini phone ===== */
+.sp-appview{position:absolute;left:0;right:0;top:0;bottom:52px;background:#fff;z-index:5;display:flex;flex-direction:column;overflow:hidden}
+.sp-appview[hidden]{display:none}
+.sp-apphead{padding:12px 12px 8px;font-weight:800;font-size:.9rem;color:#0f172a;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex:0 0 auto}
+.sp-appbody{flex:1;min-height:0;position:relative}
+.sp-appbody iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.sp-appview.sw-app{background:#0f172a}
+.sp-appview.sw-app .sp-apphead{background:#0b1220;color:#fff;border-bottom-color:#1e293b}
+.sw-page{padding:14px 12px;color:#fff}
+.sw-page .sw-display{color:#fff}
+.sp-navbar{z-index:8}
 </style>
 </head>
 <body>
@@ -401,6 +413,7 @@ footer *{color:#f8fafc}
       <div class="sp-track" id="spTrack"></div>
       <div class="sp-dots" id="spDots"></div>
       <button type="button" class="sp-close" id="spClose" aria-label="Close phone">✕</button>
+      <div class="sp-appview" id="spAppView" hidden><div class="sp-apphead" id="spAppTitle"></div><div class="sp-appbody" id="spAppBody"></div></div>
       <div class="sp-navbar">
       <button type="button" class="sp-nb" id="spRecentBtn" aria-label="Recent apps"><span>▢</span></button>
       <button type="button" class="sp-nb" id="spHomeBtn" aria-label="Home"><span>○</span></button>
@@ -453,8 +466,7 @@ function googleTranslateElementInit(){
       ['📿','Hanuman Chalisa','books/hanuman-chalisa.html','#f59e0b'], ['📖','Sundarkand','books/sundarkand/sundarkand.html','#b45309'] ] },
     { key:'gallery', title:'Gallery', apps:[
       ['🖼','Gallery','gallery.html','#14b8a6'], ['👤','About','about.html','#64748b'],
-      ['🔗','Social','social.html','#f43f5e'], ['🎓','Education','education.html','#0ea5e9'] ] },
-    { key:'stopwatch', title:'Stopwatch' }
+      ['🔗','Social','social.html','#f43f5e'], ['🎓','Education','education.html','#0ea5e9'] ] }
   ];
   const ov = document.getElementById('spOv'), track = document.getElementById('spTrack'), dots = document.getElementById('spDots');
   const screen = document.getElementById('spScreen');
@@ -501,12 +513,21 @@ function googleTranslateElementInit(){
           if (soon){ a.href = '#'; a.style.opacity = '.55'; a.addEventListener('click', e => { e.preventDefault(); }); }
           else a.href = href;
           a.innerHTML = '<i style="background:' + bg + '">' + ic + '</i>' + label;
+          if (!soon) a.addEventListener('click', e => { e.preventDefault(); openApp(label, href); });
           grid.appendChild(a);
         });
       }
       track.appendChild(pg);
       dots.appendChild(document.createElement('span'));
     });
+    const hg = track.querySelector('#homeGrid');
+    if (hg){
+      const swA = document.createElement('button'); swA.type = 'button'; swA.className = 'sp-app';
+      swA.style.background = 'none'; swA.style.border = '0'; swA.style.cursor = 'pointer';
+      swA.innerHTML = '<i style="background:rgba(255,255,255,.22)">⏱</i>Stopwatch';
+      swA.addEventListener('click', () => openApp('Stopwatch', 'stopwatch'));
+      hg.appendChild(swA);
+    }
     tickClocks();
   }
 
@@ -521,9 +542,39 @@ function googleTranslateElementInit(){
     [...dots.children].forEach((d, k) => d.classList.toggle('on', k === cur));
     pushRecent(cur);
   }
+  // ===== apps open inside the phone; closing an app exits it =====
+  let appOpen = false;
+  const STOPWATCH_HTML = '<div class="sw-page">' +
+    '<div class="sw-display" id="swTime">00:00.00</div>' +
+    '<div class="sw-row"><button type="button" id="swGo" class="go">▶ Start</button><button type="button" id="swLap">Lap</button><button type="button" id="swReset">Reset</button></div>' +
+    '<div class="sw-laps" id="swLaps"></div></div>';
+  function openApp(title, href){
+    appOpen = true;
+    document.getElementById('spAppTitle').textContent = title;
+    const body = document.getElementById('spAppBody');
+    const view = document.getElementById('spAppView');
+    view.classList.toggle('sw-app', href === 'stopwatch');
+    if (href === 'stopwatch'){ body.innerHTML = STOPWATCH_HTML; initStopwatch(); }
+    else { body.innerHTML = '<iframe src="' + href + '" title="' + title + '"></iframe>'; }
+    view.hidden = false;
+  }
+  function stopwatchExit(){
+    swRunning = false; swAccum = 0; swStart = 0; swLapList = [];
+    if (swTimer){ clearInterval(swTimer); swTimer = null; }
+  }
+  function closeApp(){
+    if (!appOpen) return;
+    appOpen = false;
+    stopwatchExit();
+    document.getElementById('spAppBody').innerHTML = '';
+    document.getElementById('spAppView').hidden = true;
+  }
   function go(i){ if (i === cur) return; hist.push(cur); show(i, true); }
-  function back(){ if (hist.length) show(hist.pop(), true); }
-  function home(){ if (cur !== 0) go(0); }
+  function back(){
+    if (appOpen){ closeApp(); return; }
+    if (hist.length) show(hist.pop(), true);
+  }
+  function home(){ if (appOpen) closeApp(); if (cur !== 0) go(0); }
   function openAt(i){ ov.hidden = false; hist = []; show(i, false); tickClocks(); }
   function closePhone(){ ov.hidden = true; closeRecent(); }
 
@@ -563,6 +614,7 @@ function googleTranslateElementInit(){
 
   // swipe: track the finger, then decide on release (distance or quick flick)
   function onDown(e){
+    if (appOpen) return;
     if (e.target.closest && e.target.closest('.sp-navbar, .sp-recent, .sp-close')) return;
     drag = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, locked: false, horiz: false };
     track.style.transition = 'none';
