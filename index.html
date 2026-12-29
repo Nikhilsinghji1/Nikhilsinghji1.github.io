@@ -374,6 +374,18 @@ footer *{color:#f8fafc}
 .sw-page{padding:14px 12px;color:#fff}
 .sw-page .sw-display{color:#fff}
 .sp-navbar{z-index:8}
+
+/* ===== full screen phone (long press on ○) ===== */
+#spOv.sp-full{padding:0;background:rgba(0,0,0,.92)}
+#spOv.sp-full .sp-phone{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;padding:0}
+#spOv.sp-full .sp-screen{border-radius:0}
+#spOv.sp-full .sp-notch{display:none}
+/* ===== app window: wallpaper behind it, blurred ===== */
+.sp-appview{background:url('wallpaper.jpg') center/cover no-repeat}
+.sp-appview .sp-appbody::before{content:"";position:absolute;inset:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(15,23,42,.28);z-index:0;pointer-events:none}
+.sp-appbody iframe{z-index:1;background:transparent}
+.sp-apphead{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.4)}
+.sp-appview.sw-app{background:#0f172a}
 </style>
 </head>
 <body>
@@ -574,6 +586,8 @@ function googleTranslateElementInit(){
         });
         d.querySelectorAll('.tab').forEach(t => { if (t.parentElement) t.parentElement.classList.add('sp-embed-hide'); });
         d.documentElement.style.zoom = '0.82';
+        d.documentElement.style.background = 'transparent';
+        d.body.style.background = 'transparent';
       }catch(e){}
     });
   }
@@ -678,7 +692,16 @@ function googleTranslateElementInit(){
     if (document.getElementById('spRecent').hidden) openRecent(); else closeRecent();
   });
   document.getElementById('spCloseAll').addEventListener('click', closeAll);
-  document.getElementById('spHomeBtn').addEventListener('click', home);
+  // long press (3 seconds) on the ○ button: the phone switches between normal and full screen
+  const homeBtnEl = document.getElementById('spHomeBtn');
+  let lpTimer = null, lpFired = false;
+  homeBtnEl.addEventListener('pointerdown', () => {
+    lpFired = false;
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => { lpFired = true; ov.classList.toggle('sp-full'); }, 3000);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(t => homeBtnEl.addEventListener(t, () => clearTimeout(lpTimer)));
+  homeBtnEl.addEventListener('click', () => { if (lpFired){ lpFired = false; return; } home(); });
   document.getElementById('spBackBtn').addEventListener('click', back);
   ov.addEventListener('click', e => { if (e.target === ov) closePhone(); });
 
