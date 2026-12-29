@@ -170,10 +170,11 @@ const BOOK = {
 };
 
 /* ================= STATE ================= */
-let page = 0, words = [], wordEls = [];
-let curWord = 0, playing = false, paused = false, token = 0;
+let page = 0, words = [], wordEls = [], chunks = [];
+let resumeAt = 0, playing = false, paused = false, token = 0, bTimer = null;
 let flipping = false, pendingStart = null, suppressTap = false;
 let rate = 0.95, voice = null, autoFlip = true, showEn = false;
+const SYN = 'speechSynthesis' in window;
 
 const $ = id => document.getElementById(id);
 const bookEl = $('book'), stage = document.querySelector('.stage');
@@ -181,18 +182,19 @@ const MAX = BOOK.pages.length - 1;
 
 /* ================= VOICE (browser Hindi speech, no audio files) ================= */
 function loadVoices(){
-  if (!('speechSynthesis' in window)) return;
+  if (!SYN) return;
   const vs = speechSynthesis.getVoices();
   voice = vs.find(v => /^hi(-|_|$)/i.test(v.lang)) || null;
   if (!voice && vs.length) msg('इस फ़ोन पर हिंदी आवाज़ नहीं मिली। फ़ोन की Text-to-Speech सेटिंग में Hindi जोड़ें।');
 }
-if ('speechSynthesis' in window){ speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); }
+if (SYN){ speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); }
 function msg(t){ $('msg').textContent = t; }
 
 function setHL(i){
   wordEls.forEach((el, k) => el.classList.toggle('on', k === i));
   if (i >= 0 && wordEls[i]) wordEls[i].scrollIntoView({ block:'center', behavior:'smooth' });
 }
+function highlight(i){ resumeAt = i; setHL(i); }
 function setMain(){
   $('main').textContent = playing ? '⏸ रोकें' : (paused ? '▶ जारी रखें' : '▶ शुरू करें');
   $('pg').textContent = (page + 1) + ' / ' + (MAX + 1);
@@ -200,75 +202,113 @@ function setMain(){
   $('next').disabled = page === MAX;
   $('en').classList.toggle('on', showEn);
 }
+function clearFallback(){ if (bTimer){ clearInterval(bTimer); bTimer = null; } }
 
-/* read word k, then the next one; each step checks its own token so old reads never clash */
-function speakFrom(i){
-  token++; const my = token;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+/* Read from word wi to the end of its line in ONE utterance (no pause between words).
+   Highlight follows the browser's word-boundary events; if a phone sends none, a timer moves it instead. */
+function speakFrom(wi){
+  token++;
+  clearFallback();
+  if (SYN) speechSynthesis.cancel();
+  if (wi < 0 || wi >= words.length){ pageDone(); return; }
   playing = true; paused = false; setMain(); msg('');
-  if (!('speechSynthesis' in window)){ msg('इस browser में आवाज़ सपोर्ट नहीं है'); playing = false; setMain(); return; }
-  const step = k => {
+  if (!SYN){ msg('इस browser में आवाज़ सपोर्ट नहीं है'); playing = false; setMain(); return; }
+  speakChunk(wi, token);
+}
+function speakChunk(wi, my){
+  if (my !== token) return;
+  const ch = chunks[words[wi].chunk];
+  const seg = words.slice(wi, ch.last + 1);
+  const text = seg.map(w => w.text).join(' ');
+  const offs = []; let pos = 0;
+  seg.forEach(w => { offs.push(pos); pos += w.text.length + 1; });
+  let gotB = false;
+  const next = () => { if (ch.last + 1 < words.length) speakChunk(ch.last + 1, my); else pageDone(); };
+
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'hi-IN'; u.rate = rate;
+  if (voice) u.voice = voice;
+  u.onboundary = e => {
     if (my !== token) return;
-    if (k >= words.length){ pageDone(); return; }
-    curWord = k; setHL(k);
-    const u = new SpeechSynthesisUtterance(words[k].text);
-    u.lang = 'hi-IN'; u.rate = rate;
-    if (voice) u.voice = voice;
-    u.onend = () => { if (my === token) step(k + 1); };
-    u.onerror = e => { if (my !== token) return; if (e.error === 'interrupted' || e.error === 'canceled') return; step(k + 1); };
-    speechSynthesis.speak(u);
+    if (e.name && e.name !== 'word') return;
+    gotB = true; clearFallback();
+    let k = 0;
+    for (let j = 0; j < offs.length; j++) if (offs[j] <= e.charIndex) k = j;
+    highlight(wi + k);
   };
-  step(i);
+  u.onstart = () => {
+    if (my !== token) return;
+    highlight(wi);
+    setTimeout(() => {                                   // no boundary events on this phone: move by time
+      if (my !== token || gotB) return;
+      const per = Math.max(260, 420 / rate);
+      let k = 0;
+      bTimer = setInterval(() => {
+        if (my !== token || gotB){ clearFallback(); return; }
+        k++;
+        if (k < seg.length) highlight(wi + k); else clearFallback();
+      }, per);
+    }, 700);
+  };
+  u.onend = () => { if (my !== token) return; clearFallback(); next(); };
+  u.onerror = e => {
+    if (my !== token) return;
+    if (e.error === 'interrupted' || e.error === 'canceled') return;
+    clearFallback(); next();
+  };
+  speechSynthesis.speak(u);
 }
 function pause(){
-  token++;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  playing = false; paused = true; setMain();          // curWord stays on the word that was being read
+  token++; clearFallback();
+  if (SYN) speechSynthesis.cancel();
+  playing = false; paused = true; setMain();             // resumeAt stays on the word being read
 }
 function pageDone(){
-  playing = false; paused = false;
+  playing = false; paused = false; clearFallback();
   if (autoFlip && page < MAX){
-    flipTo(page + 1, 'next', () => speakFrom(0));      // continue from the top of the next page
+    flipTo(page + 1, 'next', () => speakFrom(0));         // auto-flip: continue from the top
   } else {
-    setHL(-1); curWord = 0; setMain(); msg('पुस्तक समाप्त हुई।');
+    setHL(-1); resumeAt = 0; setMain(); msg('पुस्तक समाप्त हुई।');
   }
 }
 
 /* ================= PAGE RENDER ================= */
 function buildPage(){
   const p = BOOK.pages[page];
-  bookEl.innerHTML = ''; words = []; wordEls = [];
+  bookEl.innerHTML = ''; words = []; wordEls = []; chunks = [];
   p.hi.forEach((line, idx) => {
     const div = document.createElement('div');
     div.className = 'verse';
+    const first = words.length;
     line.split(/\s+/).forEach(w => {
       if (!w) return;
       const sp = document.createElement('span');
       sp.className = 'w'; sp.dataset.i = words.length; sp.textContent = w + ' ';
-      words.push({ text: w });
+      words.push({ text: w, chunk: chunks.length });
       div.appendChild(sp);
     });
+    chunks.push({ first, last: words.length - 1 });
     bookEl.appendChild(div);
-    if (showEn){                                       // English meaning of this page only
+    if (showEn){
       const e = document.createElement('div');
       e.className = 'en'; e.textContent = p.en[idx];
       bookEl.appendChild(e);
     }
   });
   wordEls = [...bookEl.querySelectorAll('.w')];
-  curWord = 0; setHL(-1); setMain();
+  setHL(-1); setMain();
   bookEl.scrollTop = 0;
   save();
 }
-/* a flip: the page turns out, the next page turns in; speech is cancelled first so nothing overlaps */
+/* a flip: the page turns out, the next page turns in. Speech is stopped first so nothing overlaps. */
 function flipTo(newPage, dir, afterFlip){
   if (flipping || newPage < 0 || newPage > MAX) return;
   flipping = true;
-  token++; if ('speechSynthesis' in window) speechSynthesis.cancel();
+  token++; clearFallback(); if (SYN) speechSynthesis.cancel();
   playing = false; paused = false; setMain();
   bookEl.classList.add(dir === 'next' ? 'out-next' : 'out-prev');
   setTimeout(() => {
-    page = newPage; showEn = false; buildPage();
+    page = newPage; showEn = false; resumeAt = 0; buildPage();
     bookEl.classList.remove('out-next', 'out-prev');
     bookEl.classList.add(dir === 'next' ? 'in-next' : 'in-prev');
     void bookEl.offsetWidth;
@@ -301,35 +341,35 @@ stage.addEventListener('pointerup', e => {
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
   ptr = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){
-    suppressTap = true; setTimeout(() => suppressTap = false, 350);   // a swipe is not also a tap
+    suppressTap = true; setTimeout(() => suppressTap = false, 350);
     if (dx < 0) manualTurn(page + 1); else manualTurn(page - 1);
   }
 });
 
 /* ================= CONTROLS ================= */
+/* manual page turn: reading stops and stays silent on the new page; only Start reads it */
 function manualTurn(newPage){
   if (flipping || newPage < 0 || newPage > MAX) return;
-  const wasPlaying = playing;
-  flipTo(newPage, newPage > page ? 'next' : 'prev', wasPlaying ? () => speakFrom(0) : null);
+  if (pendingStart){ clearTimeout(pendingStart); pendingStart = null; }
+  flipTo(newPage, newPage > page ? 'next' : 'prev', null);
 }
 $('main').onclick = () => {
   if (flipping) return;
   if (playing) pause();
-  else speakFrom(curWord);                 // Start, or Continue from the exact paused word
+  else speakFrom(resumeAt);                              // Start, or Continue from the exact paused word
 };
 $('prev').onclick = () => manualTurn(page - 1);
 $('next').onclick = () => manualTurn(page + 1);
-$('en').onclick = () => {                  // translation for this page only
+$('en').onclick = () => {                                 // translation for this page only
+  const wasOn = playing || paused;
+  token++; clearFallback(); if (SYN) speechSynthesis.cancel();
+  playing = false; paused = wasOn;
   showEn = !showEn;
-  const wasPlaying = playing;
-  token++; if ('speechSynthesis' in window) speechSynthesis.cancel();
-  playing = false; paused = false;
   buildPage();
-  if (wasPlaying) speakFrom(0);
 };
 $('speed').addEventListener('input', e => {
   rate = Number(e.target.value); $('spdTxt').textContent = rate.toFixed(2);
-  if (playing) speakFrom(curWord);         // new speed right away, from the current word
+  if (playing) speakFrom(resumeAt);                        // new speed right away, from the current word
 });
 $('autoflip').addEventListener('change', e => { autoFlip = e.target.checked; });
 $('night').onclick = () => document.body.classList.toggle('night');
