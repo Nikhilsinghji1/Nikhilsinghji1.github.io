@@ -555,8 +555,27 @@ function googleTranslateElementInit(){
     const view = document.getElementById('spAppView');
     view.classList.toggle('sw-app', href === 'stopwatch');
     if (href === 'stopwatch'){ body.innerHTML = STOPWATCH_HTML; initStopwatch(); }
-    else { body.innerHTML = '<iframe src="' + href + '" title="' + title + '"></iframe>'; }
+    else { body.innerHTML = '<iframe src="' + href + '" title="' + title + '"></iframe>'; tidyApp(body.querySelector('iframe')); }
     view.hidden = false;
+  }
+  // inside the phone an app shows only its own content: the site's Home/Back/Gallery bar and the
+  // calculator's tab bar are hidden (the chosen tab opens by itself), and the page is scaled to the screen
+  function tidyApp(ifr){
+    if (!ifr) return;
+    ifr.addEventListener('load', () => {
+      try{
+        const d = ifr.contentDocument; if (!d || !d.head) return;
+        const st = d.createElement('style');
+        st.textContent = '.sp-embed-hide{display:none !important}';
+        d.head.appendChild(st);
+        d.querySelectorAll('a[href="index.html"],a[href="../index.html"],a[href="../../index.html"],a[href*="gallery.html"]').forEach(a => {
+          const bar = a.closest('header,nav,.top,.topbar,.bar,.bottombar,.navbar,.hdr');
+          (bar || a).classList.add('sp-embed-hide');
+        });
+        d.querySelectorAll('.tab').forEach(t => { if (t.parentElement) t.parentElement.classList.add('sp-embed-hide'); });
+        d.documentElement.style.zoom = '0.82';
+      }catch(e){}
+    });
   }
   function stopwatchExit(){
     swRunning = false; swAccum = 0; swStart = 0; swLapList = [];
