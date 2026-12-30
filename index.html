@@ -386,6 +386,7 @@ footer *{color:#f8fafc}
 .sp-appbody iframe{z-index:1;background:transparent}
 .sp-apphead{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.4)}
 .sp-appview.sw-app{background:#0f172a}
+.sp-appview.sw-app .sp-appbody::before{display:none}
 </style>
 </head>
 <body>
@@ -581,11 +582,10 @@ function googleTranslateElementInit(){
         st.textContent = '.sp-embed-hide{display:none !important}' +
           'html,body{max-width:100% !important;overflow-x:hidden !important}' +
           '.wrap,.container,.app,.screen,#phone,main{max-width:100% !important;width:100% !important}' +
-          'canvas{max-width:100% !important;width:min(96vw,640px) !important;height:auto !important}';
+          'canvas{max-width:100% !important;width:min(96vw,calc((100vh - 210px) * 300 / 340),640px) !important;height:auto !important}';
         d.head.appendChild(st);
         d.querySelectorAll('a[href="index.html"],a[href="../index.html"],a[href="../../index.html"],a[href*="gallery.html"]').forEach(a => {
-          const bar = a.closest('header,nav,.top,.topbar,.bar,.bottombar,.navbar,.hdr');
-          (bar || a).classList.add('sp-embed-hide');
+          a.classList.add('sp-embed-hide');
         });
         d.querySelectorAll('.tab').forEach(t => { if (t.parentElement) t.parentElement.classList.add('sp-embed-hide'); });
         d.documentElement.style.background = 'transparent';
