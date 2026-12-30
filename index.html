@@ -583,6 +583,14 @@ function googleTranslateElementInit(){
           'html,body{max-width:100% !important;overflow-x:hidden !important}' +
           '.wrap,.container,.app,.screen,#phone,main{max-width:100% !important;width:100% !important}' +
           'canvas{max-width:100% !important;width:min(96vw,calc((100vh - 210px) * 300 / 340),640px) !important;height:auto !important}';
+        // a game with a canvas (Water in Glass): the canvas takes the free height, so the buttons below it stay on screen
+        if (d.querySelector('canvas')){
+          st.textContent += 'html,body{height:100%}' +
+            'body{display:flex !important;flex-direction:column !important;min-height:0 !important}' +
+            'body > *{flex:0 0 auto}' +
+            '.stage{flex:1 1 0 !important;min-height:0 !important;width:100% !important;max-width:none !important;padding:4px 8px !important;display:flex !important;justify-content:center !important;align-items:center !important}' +
+            'canvas{height:100% !important;max-height:100% !important;width:auto !important;max-width:100% !important;aspect-ratio:360/560 !important}';
+        }
         d.head.appendChild(st);
         d.querySelectorAll('a[href="index.html"],a[href="../index.html"],a[href="../../index.html"],a[href*="gallery.html"]').forEach(a => {
           a.classList.add('sp-embed-hide');
