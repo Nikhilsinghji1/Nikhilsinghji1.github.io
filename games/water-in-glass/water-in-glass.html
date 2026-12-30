@@ -50,10 +50,10 @@ canvas{display:block;margin:0 auto;width:min(100%,calc((100vh - 255px) * 360 / 5
 <div class="info" id="info">Draw a line so the water slides into the glass.</div>
 
 <div class="ctrl">
-  <button class="btn primary" id="pourBtn">▶ Pour</button>
-  <button class="btn" id="undoBtn">↶ Undo line</button>
-  <button class="btn" id="clearBtn">🧽 Clear all</button>
-  <button class="btn" id="restartBtn">↻ Restart</button>
+  <button class="btn primary" id="pourBtn" title="Pour">▶</button>
+  <button class="btn" id="undoBtn" title="Undo line">↶</button>
+  <button class="btn" id="clearBtn" title="Clear all">🧽</button>
+  <button class="btn" id="restartBtn" title="Restart">↻</button>
 </div>
 
 <!-- Level selector -->
@@ -292,7 +292,7 @@ function setLevel(i){
   status = 'playing'; happyT = 0; failT = 0; spawnAcc = 0;
   rebuildSegs();
   document.getElementById('levelTitle').textContent = 'Level ' + (i+1) + ' of ' + MAX_LEVEL + (L.kind ? ' · ' + L.kind : '');
-  document.getElementById('pourBtn').textContent = '▶ Pour';
+  document.getElementById('pourBtn').textContent = '▶';
   setInfo('Draw a line so the water slides into the glass.');
   updateInk();
 }
@@ -526,7 +526,7 @@ $('pourBtn').onclick = () => {
   if (status !== 'playing') return;
   if (spawned >= L.total){ setInfo('All the water is poured. Undo a line or restart.'); return; }
   pouring = !pouring;
-  $('pourBtn').textContent = pouring ? '⏸ Pause' : '▶ Pour';
+  $('pourBtn').textContent = pouring ? '⏸' : '▶';
   ctx();
 };
 $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; };
