@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bhulbhulai</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef4ff;color:#0f172a;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.top{display:flex;gap:6px;align-items:center;padding:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;font-size:.85rem;background:#fff;color:#0f172a;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.btn:active{transform:scale(.96)}
+.btn.on{background:#2563eb;color:#fff}
+.sp{flex:1}
+.hud{display:flex;justify-content:space-around;font-weight:700;font-size:.85rem;padding:2px 8px}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
+#cv{background:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(15,23,42,.12);touch-action:none;width:min(94vw,520px);height:auto;aspect-ratio:1/1;max-height:100%}
+.msg{text-align:center;font-weight:700;font-size:.82rem;min-height:1.2em;padding:4px 10px}
+.ctrl{display:flex;gap:8px;justify-content:center;padding:6px 8px 10px;flex-wrap:wrap}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:10}
+.ov[hidden]{display:none}
+.card{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:380px;text-align:center}
+.card h2{margin-bottom:6px}
+.card p{color:#475569;font-size:.9rem;margin:6px 0 10px}
+.modes{display:grid;gap:8px;margin-top:8px}
+.modes .btn{padding:12px;font-size:.95rem}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-height:52vh;overflow-y:auto;margin-top:8px;padding:2px}
+.lv{border:0;border-radius:10px;padding:7px 2px;background:#e0ecff;font:inherit;font-weight:800;color:#1e3a8a;cursor:pointer;font-size:.8rem}
+.lv.done{background:#bbf7d0;color:#14532d}
+.lv:disabled{background:#e5e7eb;color:#9ca3af;cursor:default}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" id="levelsBtn">🗺 Levels</button>
+  <button class="btn" id="restartBtn">↻</button>
+  <div class="sp"></div>
+  <span id="modeTxt" style="font-weight:800;font-size:.85rem"></span>
+</div>
+<div class="hud"><span id="lvlTxt"></span><span id="movesTxt"></span></div>
+<div class="stage"><canvas id="cv" width="480" height="480"></canvas></div>
+<div class="msg" id="msg">🐭 se start karke 🧀 tak line khicho. Line sirf raste par chalegi.</div>
+<div class="ctrl">
+  <button class="btn" id="undoBtn">↶ Undo</button>
+  <button class="btn" id="clearBtn">🧹 Clear</button>
+</div>
+
+<div class="ov" id="startOv">
+  <div class="card">
+    <h2>Bhulbhulai 🌀</h2>
+    <p>Mode chuno. Har mode me 300 levels hain. Start se end tak ek line banao.</p>
+    <div class="modes" id="modes"></div>
+    <div class="grid" id="grid" hidden></div>
+    <div class="row"><button class="btn" id="backBtn" hidden>← Back</button></div>
+  </div>
+</div>
+
+<div class="ov" id="winOv" hidden>
+  <div class="card">
+    <h2 id="winT">Level clear! 🎉</h2>
+    <p id="winX"></p>
+    <div class="row">
+      <button class="btn on" id="nextBtn">Next ▶</button>
+      <button class="btn" id="winLvls">Levels</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const MODES = { easy:{base:8,name:'Easy'}, medium:{base:12,name:'Medium'}, hard:{base:16,name:'Hard'} };
+const TOTAL = 300, SAVE = 'bhulbhulai.v1', PAD = 14, SIZE = 480;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+function load(){ try{ return JSON.parse(localStorage.getItem(SAVE)) || {}; }catch(e){ return {}; } }
+function save(d){ try{ localStorage.setItem(SAVE, JSON.stringify(d)); }catch(e){} }
+let prog = load();
+function unlocked(m){ return (prog[m] && prog[m].unlocked) || 1; }
+function doneSet(m){ return new Set((prog[m] && prog[m].done) || []); }
+
+let mode = 'easy', level = 1, n = 8, cells = [], path = [0], drag = false;
+
+/* seeded random so each level always has the same maze */
+function rng(seed){
+  let a = seed >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function sizeOf(lv){ return MODES[mode].base + Math.floor((lv - 1) / 60); }
+
+/* perfect maze: depth-first search, every cell is reachable */
+function build(lv){
+  n = sizeOf(lv);
+  const r = rng(lv * 7919 + MODES[mode].base * 131);
+  cells = Array.from({length: n*n}, () => ({N:true, E:true, S:true, W:true, v:false}));
+  const opp = {N:'S', S:'N', E:'W', W:'E'};
+  const stack = [0]; cells[0].v = true;
+  while (stack.length){
+    const i = stack[stack.length - 1], x = i % n, y = (i - x) / n, nb = [];
+    if (y > 0 && !cells[i-n].v) nb.push(['N', i-n]);
+    if (x < n-1 && !cells[i+1].v) nb.push(['E', i+1]);
+    if (y < n-1 && !cells[i+n].v) nb.push(['S', i+n]);
+    if (x > 0 && !cells[i-1].v) nb.push(['W', i-1]);
+    if (!nb.length){ stack.pop(); continue; }
+    const [d, j] = nb[Math.floor(r() * nb.length)];
+    cells[i][d] = false; cells[j][opp[d]] = false; cells[j].v = true; stack.push(j);
+  }
+  path = [0];
+}
+function xy(i){ const x = i % n; return [x, (i - x) / n]; }
+/* is there an open passage between two neighbouring cells */
+function passage(a, b){
+  const [ax, ay] = xy(a), [bx, by] = xy(b);
+  if (bx === ax + 1 && by === ay) return !cells[a].E;
+  if (bx === ax - 1 && by === ay) return !cells[a].W;
+  if (by === ay + 1 && bx === ax) return !cells[a].S;
+  if (by === ay - 1 && bx === ax) return !cells[a].N;
+  return false;
+}
+function adjacent(a, b){ const [ax, ay] = xy(a), [bx, by] = xy(b); return Math.abs(ax-bx) + Math.abs(ay-by) === 1; }
+function cs(){ return (SIZE - 2*PAD) / n; }
+function center(i){ const [x, y] = xy(i), s = cs(); return [PAD + x*s + s/2, PAD + y*s + s/2]; }
+
+function draw(){
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, SIZE, SIZE);
+  const s = cs();
+  /* walls */
+  ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = Math.max(2, s * 0.09); ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < n*n; i++){
+    const [x, y] = xy(i), x0 = PAD + x*s, y0 = PAD + y*s, x1 = x0 + s, y1 = y0 + s, c = cells[i];
+    if (c.N){ ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); }
+    if (c.W){ ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); }
+    if (x === n-1 && c.E){ ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); }
+    if (y === n-1 && c.S){ ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); }
+  }
+  ctx.stroke();
+  /* the line the player drew */
+  if (path.length > 1){
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = s * 0.34; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    path.forEach((c, k) => { const [px, py] = center(c); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke();
+  }
+  /* mouse at the start, cheese at the end */
+  ctx.font = (s * 0.7) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const [mx, my] = center(0), [ex, ey] = center(n*n - 1);
+  ctx.fillText('🐭', mx, my); ctx.fillText('🧀', ex, ey);
+  $('movesTxt').textContent = 'Moves: ' + (path.length - 1);
+}
+function cellAt(e){
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * SIZE, y = (e.clientY - r.top) / r.height * SIZE;
+  const s = cs(), cx = Math.floor((x - PAD) / s), cy = Math.floor((y - PAD) / s);
+  if (cx < 0 || cy < 0 || cx >= n || cy >= n) return -1;
+  return cy * n + cx;
+}
+cv.addEventListener('pointerdown', e => {
+  const c = cellAt(e), k = path.indexOf(c);
+  if (k >= 0){ path = path.slice(0, k + 1); drag = true; draw(); }
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const c = cellAt(e), last = path[path.length - 1];
+  if (c < 0 || c === last) return;
+  if (path.length > 1 && c === path[path.length - 2]){ path.pop(); draw(); return; }      /* back up */
+  if (adjacent(last, c) && passage(last, c) && path.indexOf(c) < 0){ path.push(c); draw(); if (c === n*n - 1) win(); }
+});
+const stopDrag = () => { drag = false; };
+cv.addEventListener('pointerup', stopDrag);
+cv.addEventListener('pointercancel', stopDrag);
+cv.addEventListener('pointerleave', stopDrag);
+
+function setMsg(t){ $('msg').textContent = t; }
+function showHud(){
+  $('modeTxt').textContent = MODES[mode].name + ' ' + n + '×' + n;
+  $('lvlTxt').textContent = 'Level ' + level + ' / ' + TOTAL;
+}
+function startLevel(lv){
+  level = lv; build(level); showHud(); draw();
+  setMsg('🐭 se start karke 🧀 tak line khicho.');
+  $('startOv').hidden = true; $('winOv').hidden = true;
+}
+function win(){
+  const d = prog[mode] || (prog[mode] = { unlocked: 1, done: [] });
+  if (!d.done.includes(level)) d.done.push(level);
+  if (level + 1 > d.unlocked && level < TOTAL) d.unlocked = level + 1;
+  save(prog);
+  $('winX').textContent = 'Moves: ' + (path.length - 1) + '  ·  ' + MODES[mode].name + ' ' + n + '×' + n;
+  $('winT').textContent = level === TOTAL ? 'Sab 300 levels clear! 🎉' : 'Level ' + level + ' clear! 🎉';
+  $('nextBtn').hidden = level >= TOTAL;
+  $('winOv').hidden = false;
+}
+
+function showModes(){
+  $('grid').hidden = true; $('backBtn').hidden = true; $('modes').hidden = false;
+  const box = $('modes'); box.innerHTML = '';
+  Object.keys(MODES).forEach(m => {
+    const b = document.createElement('button'); b.className = 'btn'; b.type = 'button';
+    b.textContent = MODES[m].name + ' · ' + MODES[m].base + '×' + MODES[m].base + ' · 300 levels';
+    b.onclick = () => { mode = m; showLevels(); };
+    box.appendChild(b);
+  });
+  $('startOv').hidden = false;
+}
+function showLevels(){
+  $('modes').hidden = true; $('grid').hidden = false; $('backBtn').hidden = false;
+  const g = $('grid'); g.innerHTML = '';
+  const un = unlocked(mode), dn = doneSet(mode);
+  for (let lv = 1; lv <= TOTAL; lv++){
+    const b = document.createElement('button'); b.className = 'lv' + (dn.has(lv) ? ' done' : ''); b.type = 'button';
+    b.textContent = lv; b.disabled = lv > un;
+    b.onclick = () => startLevel(lv);
+    g.appendChild(b);
+  }
+  $('startOv').hidden = false;
+}
+
+$('levelsBtn').onclick = () => { $('startOv').hidden = false; showModes(); };
+$('backBtn').onclick = showModes;
+$('restartBtn').onclick = () => startLevel(level);
+$('undoBtn').onclick = () => { if (path.length > 1){ path.pop(); draw(); } };
+$('clearBtn').onclick = () => { path = [0]; draw(); };
+$('nextBtn').onclick = () => startLevel(level + 1);
+$('winLvls').onclick = () => { $('winOv').hidden = true; showModes(); $('startOv').hidden = false; };
+
+/* first open: the level list of the last mode */
+prog.last = prog.last || 'easy';
+showModes();
+})();
+</script>
+</body>
+</html>
