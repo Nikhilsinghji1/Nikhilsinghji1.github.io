@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Balls - Bricks Breaker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{height:100%;overflow:hidden}
+body{background:#0a0614;color:#f5f3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
+.top{width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;font-weight:800}
+.ic{width:36px;height:36px;border-radius:50%;border:2px solid #c084fc;background:transparent;color:#e9d5ff;font-weight:900;cursor:pointer;box-shadow:0 0 10px rgba(192,132,252,.6)}
+.mid{display:flex;flex-direction:column;align-items:center;font-size:.7rem}
+.stars{font-size:1.1rem;letter-spacing:2px;color:#fde047;text-shadow:0 0 8px #fde047}
+.stars .off{color:#4b5563;text-shadow:none}
+.stage{font-size:.85rem;color:#e9d5ff;text-shadow:0 0 6px #a855f7}
+#cv{width:min(96vw,calc((100vh - 110px) * 360 / 640));aspect-ratio:9/16;touch-action:none;border-left:2px solid #7e22ce;border-right:2px solid #7e22ce;background:#0c0820}
+.bar{width:100%;max-width:420px;display:flex;align-items:center;justify-content:center;padding:6px 0 10px}
+.pill{border:2px solid #d8b4fe;border-radius:999px;padding:8px 22px;background:transparent;color:#f5f3ff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 0 12px rgba(216,180,254,.5)}
+.pill:active{transform:scale(.96)}
+.ov{position:fixed;inset:0;background:rgba(10,6,20,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:#1a1040;border:2px solid #a855f7;border-radius:22px;padding:20px 18px;width:100%;max-width:300px;text-align:center;box-shadow:0 0 34px rgba(168,85,247,.6)}
+.card h2{font-size:1.2rem;margin-bottom:10px;color:#fde047;text-shadow:0 0 10px #facc15;letter-spacing:1px}
+.card p{font-size:.85rem;color:#ddd6fe;margin-bottom:12px;line-height:1.5}
+.menu{display:grid;gap:10px}
+.nb{border:0;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:.95rem;background:linear-gradient(90deg,#db2777,#7c3aed);color:#fff;cursor:pointer;box-shadow:0 0 12px rgba(219,39,119,.5)}
+.nb.alt{background:linear-gradient(90deg,#7c3aed,#2563eb)}
+.nb:active{transform:scale(.97)}
+.row{display:flex;gap:10px;justify-content:center}
+.row .nb{flex:1}
+.big{font-size:1.8rem;letter-spacing:3px;margin:6px 0 10px;text-shadow:0 0 12px #fde047}
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="ic" id="pauseBtn" type="button" aria-label="Pause">II</button>
+  <div class="mid"><div class="stars" id="stars"></div><div id="score">0</div></div>
+  <button class="ic" id="helpBtn" type="button" aria-label="Help">?</button>
+</div>
+<div class="stage" style="margin-bottom:4px">Stage <b id="stage">1</b> · Balls <b id="balls">1</b></div>
+<canvas id="cv" width="360" height="640"></canvas>
+<div class="bar"><button class="pill" id="downBtn" type="button">⇣ Balls neeche</button></div>
+
+<div class="ov" id="pauseOv" hidden>
+  <div class="card">
+    <h2>PAUSE</h2>
+    <p id="pauseInfo" style="color:#fde047;font-weight:800"></p>
+    <div class="menu">
+      <button class="nb" id="soundBtn" type="button">SOUND ON</button>
+      <button class="nb" id="howBtn" type="button">HOW TO PLAY</button>
+      <button class="nb" id="menuBtn" type="button">MENU</button>
+      <button class="nb" id="retryBtn" type="button">RETRY</button>
+      <button class="nb alt" id="contBtn" type="button">CONTINUE</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="exitOv" hidden>
+  <div class="card">
+    <h2>Do You Want To Exit?</h2>
+    <p id="exitInfo" style="color:#fde047;font-weight:800"></p>
+    <div class="row"><button class="nb" id="exitNo" type="button">NO</button><button class="nb alt" id="exitYes" type="button">YES</button></div>
+  </div>
+</div>
+<div class="ov" id="helpOv" hidden>
+  <div class="card">
+    <h2>HOW TO PLAY</h2>
+    <p>Neeche se drag karke nishana lo, chhodo to balls fire hongi. Brick par lagne se number kam hota hai. Har turn ke baad bricks ek row neeche aati hain. + ring se ek ball badhti hai. ⇣ se sab balls turant wapas aati hain.</p>
+    <div class="menu"><button class="nb" id="helpOk" type="button">OK</button></div>
+  </div>
+</div>
+<div class="ov" id="clearOv" hidden>
+  <div class="card">
+    <h2 id="clearT">LEVEL 1</h2>
+    <div class="stars big" id="clearStars"></div>
+    <p id="clearWord" style="font-size:1.2rem;color:#fde047;font-weight:800"></p>
+    <p id="clearX"></p>
+    <div class="menu"><button class="nb" id="nextBtn" type="button">NEXT ▶</button></div>
+  </div>
+</div>
+<div class="ov" id="overOv" hidden>
+  <div class="card">
+    <h2>GAME OVER</h2>
+    <p id="overX"></p>
+    <div class="menu"><button class="nb" id="againBtn" type="button">↻ PLAY AGAIN</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const W = 360, H = 640, COLS = 7, BW = W / COLS, BH = 40, TOP = 80, R = 6, LY = H - 40;
+const SAVE = 'brickbreaker.v3';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+let stage = 1, balls = 1, score = 0, turn = 0;
+let bricks = [], pickups = [], flying = [], texts = [], parts = [];
+let state = 'aim', aim = null, launchX = W / 2, nextX = W / 2, landed = false;
+let paused = false, fast = false, banner = 0, sound = true;
+let best = load();
+
+function load(){ try{ return Object.assign({stage:1}, JSON.parse(localStorage.getItem(SAVE))||{}); }catch(e){ return {stage:1}; } }
+function saveBest(){ if (stage > (best.stage||1)){ best.stage = stage; try{ localStorage.setItem(SAVE, JSON.stringify(best)); }catch(e){} } }
+
+function target(){ return 600 * stage + 400; }   /* score that ends the stage */
+function starCount(){ const t = target(); return score >= t ? 3 : score >= t*0.6 ? 2 : score >= t*0.3 ? 1 : 0; }
+function starsHtml(n){ return '★'.repeat(n) + '<span class="off">' + '★'.repeat(3-n) + '</span>'; }
+function startBalls(){ return 10 + stage * 6; }
+
+function colour(hp){
+  if (hp <= 4) return '#22d3ee';
+  if (hp <= 9) return '#a855f7';
+  if (hp <= 14) return '#84cc16';
+  if (hp <= 19) return '#f97316';
+  return '#ef4444';
+}
+function rowsFor(s){ return Math.min(8, 3 + Math.floor(s / 3)); }
+function spawnRow(r){
+  for (let c = 0; c < COLS; c++){
+    const roll = Math.random();
+    if (roll < 0.22) continue;
+    if (roll < 0.42){ pickups.push({c, r, got:false}); continue; }
+    const max = 2 + Math.floor((stage + turn) * 0.6);
+    bricks.push({c, r, hp: 1 + Math.floor(Math.random() * max)});
+  }
+}
+function newStage(){
+  bricks = []; pickups = []; flying = []; texts = []; parts = []; turn = 0; aim = null; landed = false;
+  balls = startBalls();
+  for (let r = 0; r < rowsFor(stage); r++) spawnRow(r);
+  if (!bricks.length) spawnRow(0);
+  state = 'aim'; banner = 90;          /* START banner for about 1.5 seconds */
+  refresh();
+}
+function refresh(){
+  $('stage').textContent = stage; $('balls').textContent = balls; $('score').textContent = score;
+  $('stars').innerHTML = starsHtml(starCount());
+}
+function brickRect(b){ return {x: b.c*BW + 2, y: TOP + b.r*BH + 2, w: BW - 4, h: BH - 4}; }
+function pickPos(p){ return {x: p.c*BW + BW/2, y: TOP + p.r*BH + BH/2}; }
+
+function fire(){
+  if (!aim) return;
+  const sp = 8;
+  flying = [];
+  for (let k = 0; k < balls; k++) flying.push({x: launchX, y: LY, vx: aim.x*sp, vy: aim.y*sp, delay: k*5 + 1, done: false});
+  landed = false; nextX = launchX;
+  state = 'fire'; aim = null;
+}
+function recallAll(){
+  if (state !== 'fire') return;
+  flying.forEach(b => { b.done = true; });
+  endTurn();
+}
+function endTurn(){
+  launchX = landed ? nextX : launchX;
+  turn++;
+  bricks.forEach(b => b.r++);
+  pickups.forEach(p => p.r++);
+  pickups = pickups.filter(p => !p.got);
+  if (bricks.some(b => TOP + b.r*BH + BH >= LY - 26)){ gameOver(); return; }
+  if (score >= target()){ stageClear(); return; }   /* target score reached: the stage is complete */
+  if (target() - score > 150) spawnRow(0);            /* near the target no more rows come */
+  else if (!bricks.length){ stageClear(); return; }
+  if (!bricks.length){ stageClear(); return; }
+  state = 'aim';
+  refresh();
+}
+function stepFire(){
+  let any = false;
+  for (const bl of flying){
+    if (bl.done) continue;
+    if (bl.delay > 0){ bl.delay--; any = true; continue; }
+    any = true;
+    bl.x += bl.vx; bl.y += bl.vy;
+    if (bl.x < R){ bl.x = R; bl.vx = Math.abs(bl.vx); }
+    if (bl.x > W - R){ bl.x = W - R; bl.vx = -Math.abs(bl.vx); }
+    if (bl.y < TOP - 6 + R){ bl.y = TOP - 6 + R; bl.vy = Math.abs(bl.vy); }
+    for (const b of bricks){
+      if (b.hp <= 0) continue;
+      const rc = brickRect(b);
+      if (bl.x + R > rc.x && bl.x - R < rc.x + rc.w && bl.y + R > rc.y && bl.y - R < rc.y + rc.h){
+        const fl = bl.x - rc.x, fr = rc.x + rc.w - bl.x, ft = bl.y - rc.y, fb = rc.y + rc.h - bl.y;
+        const m = Math.min(fl, fr, ft, fb);
+        if (m === ft || m === fb) bl.vy = -bl.vy; else bl.vx = -bl.vx;
+        b.hp--; score += 10;
+        texts.push({x: rc.x + rc.w/2, y: rc.y, t: '+10', life: 26});
+        if (b.hp <= 0){
+          for (let k = 0; k < 10; k++) parts.push({x: rc.x + rc.w/2, y: rc.y + rc.h/2, vx: (Math.random()-.5)*5, vy: (Math.random()-.5)*5, life: 24, c: colour(b.hp+1)});
+        }
+        break;
+      }
+    }
+    bricks = bricks.filter(b => b.hp > 0);
+    for (const p of pickups){
+      if (p.got) continue;
+      const pp = pickPos(p);
+      if (Math.hypot(bl.x - pp.x, bl.y - pp.y) < 14){ p.got = true; balls++; texts.push({x:pp.x, y:pp.y, t:'+1', life:30}); }
+    }
+    if (bl.y > H + R){
+      bl.done = true;
+      if (!landed){ landed = true; nextX = Math.min(W - R, Math.max(R, bl.x)); }
+    }
+  }
+  if (!any || flying.every(b => b.done)) endTurn();
+  else refresh();
+}
+
+function stageClear(){
+  state = 'clear'; saveBest();
+  bricks = []; pickups = []; flying = []; texts = []; parts = [];
+  const n = starCount();
+  $('clearT').textContent = 'LEVEL ' + stage;
+  $('clearStars').innerHTML = starsHtml(n);
+  $('clearWord').textContent = n === 3 ? 'AMAZING!' : n === 2 ? 'GREAT!' : 'GOOD!';
+  $('clearX').textContent = 'Score ' + score + '  ·  Balls ' + balls;
+  $('clearOv').hidden = false;
+}
+function gameOver(){
+  state = 'over'; saveBest();
+  $('overX').textContent = 'Stage ' + stage + ' · Score ' + score;
+  $('overOv').hidden = false;
+}
+
+/* ---------- drawing ---------- */
+function roundRect(x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#150c2e'); g.addColorStop(1,'#0a0614');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(248,113,113,.5)'; ctx.setLineDash([5,6]);
+  ctx.beginPath(); ctx.moveTo(0, LY - 30); ctx.lineTo(W, LY - 30); ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const b of bricks){
+    const rc = brickRect(b), c = colour(b.hp);
+    ctx.shadowColor = c; ctx.shadowBlur = 8; ctx.fillStyle = c;
+    roundRect(rc.x, rc.y, rc.w, rc.h, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px system-ui';
+    ctx.fillText(b.hp, rc.x + rc.w/2, rc.y + rc.h/2 + 1);
+  }
+  for (const p of pickups){
+    if (p.got) continue;
+    const pp = pickPos(p);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pp.x-5,pp.y); ctx.lineTo(pp.x+5,pp.y); ctx.moveTo(pp.x,pp.y-5); ctx.lineTo(pp.x,pp.y+5); ctx.stroke();
+  }
+  if (state === 'aim' && aim){
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    for (let k = 1; k <= 16; k++){ ctx.beginPath(); ctx.arc(launchX + aim.x*k*14, LY + aim.y*k*14, 2, 0, Math.PI*2); ctx.fill(); }
+  }
+  ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#e9d5ff'; ctx.shadowBlur = 10;
+  if (state !== 'fire'){ ctx.beginPath(); ctx.arc(launchX, LY, R, 0, Math.PI*2); ctx.fill(); }
+  for (const bl of flying){
+    if (bl.done) continue;
+    if (bl.delay > 0){ ctx.beginPath(); ctx.arc(launchX, LY, R, 0, Math.PI*2); ctx.fill(); continue; }
+    ctx.beginPath(); ctx.arc(bl.x, bl.y, R, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#e9d5ff'; ctx.font = 'bold 12px system-ui';
+  ctx.fillText('x' + balls, launchX, LY + 16);
+  ctx.fillStyle = '#a855f7'; roundRect(launchX - 16, LY + 6, 32, 6, 3); ctx.fill();
+  ctx.font = 'bold 13px system-ui';
+  for (const t of texts){ ctx.globalAlpha = Math.max(0, t.life/30); ctx.fillStyle = '#fde047'; ctx.fillText(t.t, t.x, t.y - (30 - t.life)); t.life--; }
+  ctx.globalAlpha = 1; texts = texts.filter(t => t.life > 0);
+  for (const p of parts){ ctx.globalAlpha = Math.max(0, p.life/24); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 4, 4); p.x += p.vx; p.y += p.vy; p.life--; }
+  ctx.globalAlpha = 1; parts = parts.filter(p => p.life > 0);
+  /* START banner at the beginning of a stage */
+  if (banner > 0){
+    const a = Math.min(1, banner/30);
+    ctx.globalAlpha = a;
+    ctx.font = 'italic 900 46px system-ui'; ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#d946ef'; ctx.shadowBlur = 18;
+    ctx.fillText('START', W/2, H/2 - 40);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+  if (paused){ ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0,0,W,H); }
+}
+
+/* ---------- input: drag from the launcher to aim ---------- */
+function toGame(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H}; }
+function aimFrom(p){
+  let dx = p.x - launchX, dy = p.y - LY;
+  if (dy > -20) dy = -20;
+  const m = Math.hypot(dx, dy); return {x: dx/m, y: dy/m};
+}
+cv.addEventListener('pointerdown', e => { if (state !== 'aim' || paused) return; aim = aimFrom(toGame(e)); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (state !== 'aim' || !aim || paused) return; aim = aimFrom(toGame(e)); });
+cv.addEventListener('pointerup', () => { if (state === 'aim' && aim && !paused && banner <= 0) fire(); else aim = null; });
+cv.addEventListener('pointercancel', () => { if (state === 'aim') aim = null; });
+
+/* ---------- menus ---------- */
+function showPause(){ if (state === 'over' || state === 'clear') return; paused = true; $('pauseInfo').textContent = 'LEVEL ' + stage + '  ·  Score ' + score; $('pauseOv').hidden = false; }
+function hideAll(){ ['pauseOv','exitOv','helpOv'].forEach(id => $(id).hidden = true); paused = false; }
+$('pauseBtn').onclick = showPause;
+$('helpBtn').onclick = () => { paused = true; $('helpOv').hidden = false; };
+$('helpOk').onclick = () => { $('helpOv').hidden = true; paused = false; };
+$('contBtn').onclick = hideAll;
+$('howBtn').onclick = () => { $('pauseOv').hidden = true; $('helpOv').hidden = false; };
+$('soundBtn').onclick = () => { sound = !sound; $('soundBtn').textContent = sound ? 'SOUND ON' : 'SOUND OFF'; };
+$('retryBtn').onclick = () => { hideAll(); newStage(); };
+$('menuBtn').onclick = () => { $('pauseOv').hidden = true; $('exitInfo').textContent = 'LEVEL ' + stage + '  ·  Score ' + score; $('exitOv').hidden = false; };
+$('exitNo').onclick = () => { $('exitOv').hidden = true; $('pauseOv').hidden = false; };
+$('exitYes').onclick = () => { saveBest(); stage = 1; score = 0; $('exitOv').hidden = true; paused = false; newStage(); refresh(); };
+$('downBtn').onclick = () => { if (state === 'fire') recallAll(); };
+$('nextBtn').onclick = () => { $('clearOv').hidden = true; stage++; score = 0; newStage(); };
+$('againBtn').onclick = () => { $('overOv').hidden = true; stage = 1; score = 0; newStage(); };
+
+/* ---------- loop ---------- */
+function loop(){
+  if (!paused){
+    if (banner > 0) banner--;
+    if (state === 'fire'){ stepFire(); if (fast && state === 'fire') stepFire(); }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+stage = best.stage || 1;
+newStage();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
