@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tic Tac Toe - Neon</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 50% 30%,#1e1b4b,#0b0f1a 70%);color:#e2e8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;user-select:none;-webkit-user-select:none}
+.top{height:44px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:.95rem}
+.sx{color:#22d3ee;text-shadow:0 0 8px #22d3ee}
+.so{color:#f472b6;text-shadow:0 0 8px #f472b6}
+.btn{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;font-size:.9rem;background:#1e293b;color:#e2e8f0;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.btn.neon{background:#7c3aed;color:#fff;box-shadow:0 0 12px #7c3aed}
+.status{height:24px;line-height:24px;font-weight:700;font-size:.9rem;color:#fde047;text-shadow:0 0 8px #fde047;text-align:center}
+.board{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;width:min(80vw,300px);height:min(80vw,300px)}
+.cell{background:#0f1424;border:2px solid #1e293b;border-radius:16px;font-size:2.8rem;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 14px rgba(0,0,0,.6);padding:0;color:inherit;font-family:inherit;line-height:1}
+.cell.x{color:#22d3ee;text-shadow:0 0 6px #22d3ee,0 0 18px #22d3ee;border-color:#0e7490}
+.cell.o{color:#f472b6;text-shadow:0 0 6px #f472b6,0 0 18px #f472b6;border-color:#9d174d}
+.cell.win{border-color:#fde047;box-shadow:0 0 18px rgba(253,224,71,.6),inset 0 0 14px rgba(0,0,0,.6)}
+.cell:disabled{cursor:default}
+.ov{position:fixed;inset:0;background:rgba(2,6,23,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:#0f1424;border:1px solid #1e293b;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center;box-shadow:0 0 24px rgba(124,58,237,.35)}
+.card h2{font-size:1.1rem;margin-bottom:12px;color:#e2e8f0}
+.card .col{display:grid;gap:10px}
+.card .btn{padding:14px;font-size:1rem}
+</style>
+</head>
+<body>
+<div class="top"><span class="sx">X <b id="sX">0</b></span><span>Draw <b id="sD">0</b></span><span class="so">O <b id="sO">0</b></span><button class="btn" id="newBtn">↻ New</button></div>
+<div class="status" id="status"></div>
+<div class="board" id="board"></div>
+
+<div class="ov" id="modeOv">
+  <div class="card">
+    <h2>Kaise khelna hai?</h2>
+    <div class="col">
+      <button class="btn neon" id="pickPvp" type="button">👥 2 Players</button>
+      <button class="btn" id="pickCpu" type="button">🤖 vs Computer</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="diffOv" hidden>
+  <div class="card">
+    <h2>Computer ka level</h2>
+    <div class="col">
+      <button class="btn" id="diffEasy" type="button">Easy</button>
+      <button class="btn neon" id="diffHard" type="button">Hard</button>
+      <button class="btn" id="diffBack" type="button">← Back</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const SAVE = 'tictactoe.v1';
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $ = id => document.getElementById(id);
+const boardEl = $('board');
+let board = [], turn = 'X', over = false, mode = 'pvp', diff = 'hard', autoT = null, cpuT = null;
+let score = load();
+
+function load(){ try{ return Object.assign({X:0,O:0,D:0}, JSON.parse(localStorage.getItem(SAVE))||{}); }catch(e){ return {X:0,O:0,D:0}; } }
+function saveScore(){ try{ localStorage.setItem(SAVE, JSON.stringify(score)); }catch(e){} }
+
+function winInfo(b){
+  for (const l of LINES){ const [a,c,d] = l; if (b[a] && b[a] === b[c] && b[a] === b[d]) return {p:b[a], line:l}; }
+  return b.every(Boolean) ? {p:'D', line:null} : null;
+}
+function render(winLine){
+  boardEl.innerHTML = '';
+  board.forEach((v, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cell' + (v === 'X' ? ' x' : v === 'O' ? ' o' : '') + (winLine && winLine.includes(i) ? ' win' : '');
+    btn.textContent = v;
+    btn.disabled = !!v || over;
+    btn.onclick = () => play(i);
+    boardEl.appendChild(btn);
+  });
+  $('sX').textContent = score.X; $('sO').textContent = score.O; $('sD').textContent = score.D;
+}
+function status(t){ $('status').textContent = t; }
+
+/* the game is over: show the result, then start again by itself */
+function finish(w){
+  over = true;
+  if (w.p === 'D'){ score.D++; status('Draw! 🤝'); }
+  else { score[w.p]++; status(mode === 'cpu' ? (w.p === 'X' ? 'Tum jeet gaye! 🎉' : 'Computer jeet gaya 🤖') : w.p + ' jeet gaya! 🎉'); }
+  saveScore();
+  render(w.line);
+  clearTimeout(autoT);
+  autoT = setTimeout(startSame, 1800);
+}
+function play(i){
+  if (over || board[i]) return;
+  board[i] = turn;
+  const w = winInfo(board);
+  if (w){ finish(w); return; }
+  turn = turn === 'X' ? 'O' : 'X';
+  render(null);
+  if (mode === 'cpu' && turn === 'O'){ status('Computer soch raha hai…'); cpuT = setTimeout(cpuMove, 350); }
+  else status(turn + ' ki baari');
+}
+function cpuMove(){
+  if (over) return;
+  let move;
+  const empty = board.map((v,i) => v ? -1 : i).filter(i => i >= 0);
+  if (diff === 'easy') move = empty[Math.floor(Math.random() * empty.length)];
+  else move = bestMove();
+  board[move] = 'O';
+  const w = winInfo(board);
+  if (w){ finish(w); return; }
+  turn = 'X';
+  render(null);
+  status('Tumhari baari (X)');
+}
+/* minimax: on Hard the computer (O) never loses */
+function minimax(b, isO){
+  const w = winInfo(b);
+  if (w){ if (w.p === 'O') return 10; if (w.p === 'X') return -10; return 0; }
+  let best = isO ? -Infinity : Infinity;
+  for (let i = 0; i < 9; i++){
+    if (b[i]) continue;
+    b[i] = isO ? 'O' : 'X';
+    const s = minimax(b, !isO);
+    b[i] = '';
+    best = isO ? Math.max(best, s) : Math.min(best, s);
+  }
+  return best;
+}
+function bestMove(){
+  let best = -Infinity, move = -1;
+  for (let i = 0; i < 9; i++){
+    if (board[i]) continue;
+    board[i] = 'O';
+    const s = minimax(board, false);
+    board[i] = '';
+    if (s > best){ best = s; move = i; }
+  }
+  return move;
+}
+/* a new game with the same mode */
+function startSame(){
+  clearTimeout(autoT); clearTimeout(cpuT);
+  board = Array(9).fill(''); turn = 'X'; over = false;
+  render(null);
+  status(mode === 'cpu' ? 'Tumhari baari (X)' : 'X ki baari');
+}
+function startGame(m, d){
+  mode = m; if (d) diff = d;
+  $('modeOv').hidden = true; $('diffOv').hidden = true;
+  startSame();
+}
+function openMode(){
+  clearTimeout(autoT); clearTimeout(cpuT); over = true;   /* stop the running game while choosing */
+  $('diffOv').hidden = true; $('modeOv').hidden = false;
+}
+
+$('pickPvp').onclick = () => startGame('pvp');
+$('pickCpu').onclick = () => { $('modeOv').hidden = true; $('diffOv').hidden = false; };
+$('diffEasy').onclick = () => startGame('cpu', 'easy');
+$('diffHard').onclick = () => startGame('cpu', 'hard');
+$('diffBack').onclick = () => { $('diffOv').hidden = true; $('modeOv').hidden = false; };
+$('newBtn').onclick = openMode;
+
+render(null);
+status('Mode chuno');
+})();
+</script>
+</body>
+</html>
