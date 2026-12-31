@@ -459,6 +459,28 @@ footer *{color:#f8fafc}
 #spOv.rgb-s8 .rgb-edge rect{animation-duration:4s}
 #spOv.rgb-s8 .rgb-glow{animation:rgbPulse 2s ease-in-out infinite}
 @keyframes rgbPulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* ===== calendar app ===== */
+.cal-page{height:100%;overflow:auto;box-sizing:border-box;padding:12px;background:rgba(255,255,255,.95);color:#0f172a}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cal-head b{font-size:1rem;text-align:center;flex:1}
+.cal-nav{border:0;border-radius:10px;width:36px;height:36px;background:#e2e8f0;font-weight:800;cursor:pointer}
+.cal-tools{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.cal-btn{border:0;border-radius:999px;padding:6px 14px;background:#1e293b;color:#fff;font:inherit;font-weight:700;font-size:.75rem;cursor:pointer}
+.cal-week,.cal-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal-week span{font-size:.72rem;font-weight:800;color:#475569;padding:4px 0}
+.cal-week span:first-child{color:#dc2626}
+.cal-days span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:600}
+.cal-day{border-radius:50%}
+.cal-day.sun{color:#dc2626}
+.cal-day.today{background:#2563eb;color:#fff;box-shadow:0 0 0 3px #bfdbfe;font-weight:800}
+.cal-year{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cal-mini{border:1px solid #e2e8f0;border-radius:12px;padding:6px;background:#fff;cursor:pointer;text-align:center;font:inherit;color:inherit}
+.cal-mini b{display:block;font-size:.72rem;margin-bottom:4px}
+.cal-days.sm span{font-size:.5rem;aspect-ratio:auto;padding:2px 0}
+.cal-week.sm span{font-size:.45rem;padding:1px 0}
+.cal-days.sm .cal-day.today{box-shadow:none}
+.cal-month .cal-days span{font-size:1rem}
 </style>
 </head>
 <body>
@@ -531,7 +553,8 @@ function googleTranslateElementInit(){
       ['⚡','ITI Quiz','quiz.html?level=iti','#22c55e'], ['🔧','Diploma Quiz','quiz.html?level=diploma','#ec4899'],
       ['🎓','B.Tech Quiz','quiz.html?level=btech','#6366f1'] ] },
     { key:'games', title:'Games', apps:[
-      ['🫧','Water in Glass','games/water-in-glass/water-in-glass.html','#0ea5e9'] ] },
+      ['🫧','Water in Glass','games/water-in-glass/water-in-glass.html','#0ea5e9'],
+      ['🌀','Bhulbhulai','games/bhulbhulai/bhulbhulai.html','#16a34a'], ['❌','Tic Tac Toe','games/tic-tac-toe/tic-tac-toe.html','#db2777'] ] },
     { key:'calc', title:'Calculator', apps:[
       ['⚡','Electrical','calculator.html?tab=elec','#3b82f6'], ['⚙️','Mechanical','calculator.html?tab=mech','#6366f1'],
       ['🧮','Basic','calculator.html?tab=basic','#22c55e'], ['ƒx','Scientific','calculator.html?tab=sci','#8b5cf6'],
@@ -611,6 +634,11 @@ function googleTranslateElementInit(){
       rgA.innerHTML = '<i style="background:rgba(255,255,255,.22)">💡</i>RGB light';
       rgA.addEventListener('click', () => openApp('RGB light', 'rgb'));
       hg.appendChild(rgA);
+      const caA = document.createElement('button'); caA.type = 'button'; caA.className = 'sp-app';
+      caA.style.background = 'none'; caA.style.border = '0'; caA.style.cursor = 'pointer';
+      caA.innerHTML = '<i style="background:rgba(255,255,255,.22)">📅</i>Calendar';
+      caA.addEventListener('click', () => openApp('Calendar', 'calendar'));
+      hg.appendChild(caA);
     }
     tickClocks();
   }
@@ -638,10 +666,11 @@ function googleTranslateElementInit(){
     const body = document.getElementById('spAppBody');
     const view = document.getElementById('spAppView');
     view.classList.toggle('sw-app', href === 'stopwatch');
-    view.classList.toggle('no-blur', href === 'stopwatch' || href === 'notes' || href === 'rgb');
+    view.classList.toggle('no-blur', href === 'stopwatch' || href === 'notes' || href === 'rgb' || href === 'calendar');
     if (href === 'stopwatch'){ body.innerHTML = STOPWATCH_HTML; initStopwatch(); }
     else if (href === 'notes'){ body.innerHTML = NOTES_HTML; initNotes(); }
     else if (href === 'rgb'){ body.innerHTML = RGB_HTML; initRGB(); }
+    else if (href === 'calendar'){ body.innerHTML = CAL_HTML; initCal(); }
     else { body.innerHTML = '<iframe src="' + href + '" title="' + title + '"></iframe>'; tidyApp(body.querySelector('iframe')); }
     view.hidden = false;
   }
@@ -704,6 +733,63 @@ function googleTranslateElementInit(){
     document.getElementById('rgbOn').addEventListener('click', () => rgbSave({ on: !rgbState().on }));
     document.querySelectorAll('.rgb-opt').forEach(b => b.addEventListener('click', () => rgbSave({ style: b.dataset.style, on: true })));
     rgbApply();
+  }
+  /* ===== Calendar: month view, year view, today highlighted, swipe to change month ===== */
+  const CAL_HTML = '<div class="cal-page">' +
+    '<div class="cal-head"><button type="button" class="cal-nav" id="calPrev" aria-label="Previous">◀</button>' +
+    '<b id="calTitle"></b><button type="button" class="cal-nav" id="calNext" aria-label="Next">▶</button></div>' +
+    '<div class="cal-tools"><button type="button" class="cal-btn" id="calToday">Today</button>' +
+    '<button type="button" class="cal-btn" id="calYear">Year view</button></div>' +
+    '<div id="calBody"></div></div>';
+  const CAL_DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const CAL_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let calY = 0, calM = 0, calYearView = false;
+  function calToday(){ const t = new Date(); return [t.getFullYear(), t.getMonth(), t.getDate()]; }
+  function calGrid(y, m, small){
+    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    const [ty, tm, td] = calToday();
+    let h = '<div class="cal-week' + (small ? ' sm' : '') + '">' + CAL_DAYS.map(d => '<span>' + (small ? d[0] : d) + '</span>').join('') + '</div><div class="cal-days' + (small ? ' sm' : '') + '">';
+    for (let i = 0; i < first; i++) h += '<span></span>';
+    for (let d = 1; d <= days; d++){
+      const isToday = y === ty && m === tm && d === td;
+      const isSun = (first + d - 1) % 7 === 0;
+      h += '<span class="cal-day' + (isToday ? ' today' : '') + (isSun ? ' sun' : '') + '">' + d + '</span>';
+    }
+    return h + '</div>';
+  }
+  function calRender(){
+    const body = document.getElementById('calBody');
+    if (calYearView){
+      document.getElementById('calTitle').textContent = calY;
+      body.innerHTML = '<div class="cal-year">' + CAL_MONTHS.map((n, m) =>
+        '<button type="button" class="cal-mini" data-m="' + m + '"><b>' + n + '</b>' + calGrid(calY, m, true) + '</button>').join('') + '</div>';
+      body.querySelectorAll('.cal-mini').forEach(b => b.onclick = () => { calM = Number(b.dataset.m); calYearView = false; calRender(); });
+    } else {
+      document.getElementById('calTitle').textContent = CAL_MONTHS[calM] + ' ' + calY;
+      body.innerHTML = '<div class="cal-month">' + calGrid(calY, calM, false) + '</div>';
+    }
+    document.getElementById('calYear').textContent = calYearView ? 'Month view' : 'Year view';
+  }
+  function calStep(dir){
+    if (calYearView){ calY += dir; }
+    else { calM += dir; if (calM < 0){ calM = 11; calY--; } if (calM > 11){ calM = 0; calY++; } }
+    calRender();
+  }
+  function initCal(){
+    const t = calToday(); calY = t[0]; calM = t[1]; calYearView = false;
+    document.getElementById('calPrev').onclick = () => calStep(-1);
+    document.getElementById('calNext').onclick = () => calStep(1);
+    document.getElementById('calToday').onclick = () => { const n = calToday(); calY = n[0]; calM = n[1]; calYearView = false; calRender(); };
+    document.getElementById('calYear').onclick = () => { calYearView = !calYearView; calRender(); };
+    const body = document.getElementById('calBody');
+    let sx = null;
+    body.addEventListener('pointerdown', e => { sx = e.clientX; });
+    body.addEventListener('pointerup', e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx; sx = null;
+      if (dx < -50) calStep(1); else if (dx > 50) calStep(-1);
+    });
+    calRender();
   }
   function stopwatchExit(){
     swRunning = false; swAccum = 0; swStart = 0; swLapList = [];
